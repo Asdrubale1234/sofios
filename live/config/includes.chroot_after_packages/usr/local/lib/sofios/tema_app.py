@@ -69,4 +69,6 @@ def _morbidi(stile):
 def adatta(stile):
     chiaro = _chiaro()
     stile = _morbidi(stile)
+    if "{" not in stile:      # stile di un solo elemento (senza selettore): si adatta allo stesso modo, altrimenti nel tema chiaro resta bianco su bianco
+        return _blocco("*{" + stile, chiaro)[2:]
     return "}".join(_blocco(b, chiaro) for b in stile.split("}"))

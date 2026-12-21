@@ -63,6 +63,7 @@ def parametri_nuova(kp):
     Ogni dispositivo apre comunque le cassaforti con parametri diversi (sono scritti nel file)."""
     p = kp.kdbx.header.value.dynamic_header.kdf_parameters.data.dict
     p["M"].value = 32 * 1024 * 1024; p["I"].value = 4; p["P"].value = 2
+    del kp.kdbx.header.data   # senza, l'intestazione viene riscritta con i parametri vecchi e la cassaforte non si riapre piu'
 
 def elimina_voce(kp, voce):
     """elimina una voce e lo ricorda nell'elenco DeletedObjects, cosi' l'unione non la fa tornare dall'altro dispositivo"""

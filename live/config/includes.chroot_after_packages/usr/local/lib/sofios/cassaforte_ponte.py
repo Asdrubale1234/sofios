@@ -44,11 +44,11 @@ def salva_voce(kp, r, scrivi=True):
     if e is None:
         if scrivi:
             titolo = (r.get("titolo") or sito(url) or "Nuova password")[:80]
-            kp.add_entry(kp.root_group, titolo, utente, pw, url=url.split("#")[0][:300])
+            kp.add_entry(kp.root_group, titolo, utente, pw, url=url.split("#")[0][:300], force_creation=True)
         return "nuova"
     if (e.password or "") == pw: return "uguale"
     if scrivi:
-        e.save_history(); e.password = pw
+        e.save_history(); e.password = pw; e.touch(modify=True)   # senza, l'unione tra dispositivi terrebbe la vecchia
     return "aggiornata"
 
 def rispondi(kp, r):
