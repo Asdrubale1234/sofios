@@ -58,6 +58,7 @@ n = 0
 for key, names in MAP.items():
     a, b, st, p = IC[key]
     s = svg(a, b, st, p)
+    if key == "SofiOS": s = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "logo-sofios-icona.svg")).read()  # logo approvato
     for nm in names:
         for d in ("SofiOS/scalable/apps", "hicolor/scalable/apps"):
             open(os.path.join(out, d, nm + ".svg"), "w").write(s); n += 1
