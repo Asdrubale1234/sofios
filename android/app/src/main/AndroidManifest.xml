@@ -32,6 +32,8 @@
 
     <application
         android:label="SofiOS"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
         android:networkSecurityConfig="@xml/rete_locale"
         android:allowBackup="false">
