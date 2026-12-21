@@ -1,0 +1,6 @@
+#!/bin/sh
+# Firewall acceso (Luca, 21/12): chiuso in entrata, salvo la sincronizzazione (22000, 21027) e
+# «Collega telefono» (1714-1764) dalla sola rete di casa. Regole in /etc/ufw/user.rules.
+set -e
+chmod 640 /etc/ufw/user.rules
+systemctl enable ufw.service
