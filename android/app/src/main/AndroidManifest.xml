@@ -14,6 +14,9 @@
          Il codice rifiuta qualsiasi altro indirizzo; nessuna telemetria. Vedi docs/ECOSISTEMA.md -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Sblocco della Cassaforte con l'impronta -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
     <!-- Per vedere e aprire altre app (Fully, Impostazioni) -->
     <queries>
         <package android:name="de.ozerov.fully" />
@@ -66,6 +69,14 @@
         <activity android:name=".ImpostazioniActivity" android:exported="false" android:label="Impostazioni" />
         <activity android:name=".CassaforteActivity" android:exported="false" android:label="Cassaforte Password"
             android:windowSoftInputMode="adjustResize" />
+        <!-- Compilazione di utente e password nelle altre app: la attiva l'utente dalle Impostazioni di Android -->
+        <service android:name=".CompilaModuliService" android:label="SofiOS Cassaforte" android:exported="true"
+            android:permission="android.permission.BIND_AUTOFILL_SERVICE">
+            <intent-filter><action android:name="android.service.autofill.AutofillService" /></intent-filter>
+            <meta-data android:name="android.autofill" android:resource="@xml/compila_moduli" />
+        </service>
+        <activity android:name=".CompilaSceltaActivity" android:exported="false" android:label="Cassaforte Password"
+            android:excludeFromRecents="true" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".FileActivity" android:exported="false" android:label="File" />
     </application>
 </manifest>

@@ -31,6 +31,8 @@ class FormatoNonSupportato(motivo: String) : Exception(motivo)
 class Voce(
     val id: String, var titolo: String, var utente: String, var password: String,
     var sito: String, var note: String,
+    /** chiave dei codici a 6 cifre (otpauth://…), vuota se non c'è */
+    var otp: String = "",
 )
 
 /**
@@ -106,10 +108,10 @@ class Kdbx private constructor(
 
     fun voci(): List<Voce> = tutteLeEntry().map { e ->
         Voce(testoFiglio(e, "UUID"), campo(e, "Title"), campo(e, "UserName"), campo(e, "Password"),
-            campo(e, "URL"), campo(e, "Notes"))
+            campo(e, "URL"), campo(e, "Notes"), campo(e, "otp"))
     }
 
-    fun aggiungi(titolo: String, utente: String, password: String, sito: String, note: String): String {
+    fun aggiungi(titolo: String, utente: String, password: String, sito: String, note: String, otp: String = ""): String {
         val e = doc.createElement("Entry")
         val id = nuovoUuid()
         val u = doc.createElement("UUID"); u.textContent = id; e.appendChild(u)
@@ -119,6 +121,7 @@ class Kdbx private constructor(
         for ((k, v) in listOf("Title" to titolo, "UserName" to utente, "Password" to password, "URL" to sito, "Notes" to note)) {
             impostaCampo(e, k, v, protetto = k == "Password")
         }
+        if (otp.isNotEmpty()) impostaCampo(e, "otp", otp, protetto = true)
         val at = doc.createElement("AutoType")
         val en = doc.createElement("Enabled"); en.textContent = "True"; at.appendChild(en)
         val ob = doc.createElement("DataTransferObfuscation"); ob.textContent = "0"; at.appendChild(ob)
@@ -139,6 +142,7 @@ class Kdbx private constructor(
         impostaCampo(e, "Title", v.titolo); impostaCampo(e, "UserName", v.utente)
         impostaCampo(e, "Password", v.password, protetto = true)
         impostaCampo(e, "URL", v.sito); impostaCampo(e, "Notes", v.note)
+        if (v.otp.isNotEmpty() || campo(e, "otp").isNotEmpty()) impostaCampo(e, "otp", v.otp, protetto = true)
         figli(e, "Times").firstOrNull()?.let { t ->
             figli(t, "LastModificationTime").firstOrNull()?.textContent = ora()
         }
@@ -332,6 +336,19 @@ class Kdbx private constructor(
         val u = doc.createElement("UsageCount"); u.textContent = "0"; t.appendChild(u)
         val l = doc.createElement("LocationChanged"); l.textContent = ora(); t.appendChild(l)
         return t
+    }
+
+    // ---------- password principale ----------
+
+    /** true se è la password principale di questa cassaforte. Lento come uno sblocco: non chiamarlo sul filo dello schermo. */
+    fun passwordGiusta(password: String): Boolean =
+        MessageDigest.isEqual(trasforma(chiaveComposta(password), campiKdf), chiaveTrasformata)
+
+    /** Cambia la password principale (con un sale nuovo). Poi va salvata con salva(). */
+    fun cambiaPassword(nuova: String) {
+        val tipo = campiKdf["S"]?.first ?: throw FileDanneggiato("sale mancante")
+        campiKdf["S"] = tipo to ByteArray(32).also { casuale.nextBytes(it) }
+        chiaveTrasformata = trasforma(chiaveComposta(nuova), campiKdf)
     }
 
     /** Cancella dalla memoria la chiave (da fare quando la cassaforte si blocca). */
