@@ -170,9 +170,9 @@ class MainActivity : SchermataSofiOS() {
     /** Tre pagine di benvenuto, la prima volta: cos'è SofiOS, la sincronizzazione, la sicurezza. */
     private fun benvenuto() {
         val pagine = listOf(
-            Triple("benvenuto", "Benvenuto in SofiOS", "Il tuo tablet, semplice e tuo. Note, password, file e Luma, la tua assistente, sono già qui."),
-            Triple("sincronizza", "Tutto uguale su ogni dispositivo", "Note, password, foto e file si sincronizzano con il tuo computer, solo dentro casa tua. Non passa da nessun server."),
-            Triple("sicurezza", "Al sicuro", "Le tue password sono cifrate e le sai solo tu. Niente pubblicità e nessuna raccolta di dati."))
+            Triple("benvenuto", "Benvenuto in SofiOS", "Semplice e tuo."),
+            Triple("sincronizza", "Tutto sincronizzato", "Solo dentro casa tua."),
+            Triple("sicurezza", "Al sicuro", "Niente pubblicità, nessun dato raccolto."))
         var n = 0
         val altezza = (resources.displayMetrics.heightPixels * 0.5f).toInt()
         val colonna = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(dp(20), dp(8), dp(20), dp(8)) }
