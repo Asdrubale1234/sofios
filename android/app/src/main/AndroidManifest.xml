@@ -77,6 +77,8 @@
         </service>
         <activity android:name=".CompilaSceltaActivity" android:exported="false" android:label="Cassaforte Password"
             android:excludeFromRecents="true" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".SalvaPasswordActivity" android:exported="false" android:label="Cassaforte Password"
+            android:excludeFromRecents="true" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".FileActivity" android:exported="false" android:label="File" />
     </application>
 </manifest>

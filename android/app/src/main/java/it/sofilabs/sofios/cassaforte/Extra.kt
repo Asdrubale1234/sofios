@@ -29,6 +29,22 @@ object Extra {
         return a.isNotEmpty() && b.isNotEmpty() && (a == b || a.endsWith(".$b"))
     }
 
+    // ---------- salvataggio dalle altre app ----------
+
+    /** La voce da aggiornare: stesso sito (o stessa app) e stesso utente. Senza utente, solo se per quel posto ce n'è una sola. */
+    fun voceDaAggiornare(voci: List<Voce>, dominio: String, pacchetto: String, utente: String): Voce? {
+        val qui = voci.filter { if (dominio.isNotEmpty()) stessoSito(dominio, it.sito) else it.sito == "androidapp://$pacchetto" }
+        return if (utente.isEmpty()) qui.singleOrNull() else qui.firstOrNull { it.utente == utente }
+    }
+
+    /** Scrive il file con una copia di sicurezza (.bak): se qualcosa va storto resta quello di prima. */
+    fun scriviSicuro(file: java.io.File, dati: ByteArray) {
+        val tmp = java.io.File(file.path + ".tmp")
+        java.io.FileOutputStream(tmp).use { it.write(dati); it.flush(); it.fd.sync() }
+        if (file.exists()) file.copyTo(java.io.File(file.path + ".bak"), overwrite = true)
+        if (!tmp.renameTo(file)) throw java.io.IOException("rename")
+    }
+
     // ---------- importazione ----------
 
     class Riga(val titolo: String, val url: String, val utente: String, val password: String, val note: String, val otp: String)

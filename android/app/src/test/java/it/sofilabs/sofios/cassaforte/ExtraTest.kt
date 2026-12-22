@@ -43,4 +43,17 @@ class ExtraTest {
         assertFalse(Extra.stessoSito("esempio.it.truffa.com", "https://esempio.it"))
         assertFalse(Extra.stessoSito("esempio.it", "https://accedi.esempio.it"))
     }
+
+    @Test fun voceDaAggiornareDalleAltreApp() {
+        val a = Voce("1", "Negozio", "anna", "x", "https://negozio.example", "")
+        val b = Voce("2", "Negozio", "bruno", "y", "https://negozio.example", "")
+        val c = Voce("3", "App", "anna", "z", "androidapp://it.esempio", "")
+        val voci = listOf(a, b, c)
+        assertEquals("2", Extra.voceDaAggiornare(voci, "www.negozio.example", "com.android.chrome", "bruno")?.id)
+        assertNull(Extra.voceDaAggiornare(voci, "negozio.example", "com.android.chrome", "carla"))
+        assertNull(Extra.voceDaAggiornare(voci, "negozio.example", "com.android.chrome", ""))
+        assertNull(Extra.voceDaAggiornare(voci, "altronegozio.example", "com.android.chrome", "anna"))
+        assertEquals("3", Extra.voceDaAggiornare(voci, "", "it.esempio", "")?.id)
+    }
 }
+

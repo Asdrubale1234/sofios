@@ -278,12 +278,7 @@ class CassaforteActivity : SchermataSofiOS() {
     }
 
     /** Scrive il file con una copia di sicurezza (.bak): se qualcosa va storto resta quello di prima. */
-    private fun scrivi(dati: ByteArray) {
-        val tmp = File(file.path + ".tmp")
-        FileOutputStream(tmp).use { it.write(dati); it.flush(); it.fd.sync() }
-        if (file.exists()) file.copyTo(File(file.path + ".bak"), overwrite = true)
-        if (!tmp.renameTo(file)) throw IOException("rename")
-    }
+    private fun scrivi(dati: ByteArray) = Extra.scriviSicuro(file, dati)
 
     private fun salvaFile(): Boolean = try {
         scrivi(kdbx!!.salva()); true
