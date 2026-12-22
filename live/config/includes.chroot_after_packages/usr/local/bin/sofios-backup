@@ -5,10 +5,9 @@ sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios"))
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QIcon, QTextDocument
 from PyQt6.QtPrintSupport import QPrinter, QPrintDialog
-from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout, QScrollArea, QFrame, QCheckBox, QRadioButton, QLineEdit,
+from PyQt6.QtWidgets import (QApplication, QWidget, QLabel, QVBoxLayout, QHBoxLayout, QScrollArea, QFrame, QCheckBox, QRadioButton, QLineEdit,
                              QDialog, QComboBox, QListWidget, QListWidgetItem, QFileDialog, QInputDialog)
 import tema_app
-import luma
 import backup_motore as M
 from backup_ui import STILE, testo, bottone, scheda, Aiutante
 
@@ -42,7 +41,7 @@ class Finestra(QWidget):
         dentro = QWidget(); dentro.setObjectName("finestra"); area.setWidget(dentro)
         v = QVBoxLayout(dentro); v.setContentsMargins(22, 20, 22, 20); v.setSpacing(12)
         testa = QHBoxLayout(); testa.addWidget(testo("Backup", "titolo")); testa.addStretch(1)
-        testa.addWidget(luma.etichetta("sincronizza")); v.addLayout(testa)
+        ic = QLabel(); ic.setPixmap(QIcon.fromTheme("sofios-backup").pixmap(72, 72)); testa.addWidget(ic); v.addLayout(testa)
         c = M.config()
         primo_uso = not c["disco"]
 
