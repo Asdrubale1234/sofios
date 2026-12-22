@@ -1,10 +1,11 @@
 #!/usr/bin/python3
 # Informazioni su SofiOS: nome, versione, crediti e i dati del computer (processore, memoria, disco, grafica).
-import os, re, sys, shutil, socket, subprocess, platform
+import os, re, sys, shutil, socket, subprocess, platform, threading
 sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios"))
 from sofios_info import CREDITI, ANNO, VERSIONE, AZIENDA, CONTATTI, kernel_pulito
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QIcon, QPixmap, QGuiApplication
+import info_computer as C
+from PyQt6.QtCore import Qt, QTimer, QRectF
+from PyQt6.QtGui import QIcon, QPixmap, QGuiApplication, QPainter, QPainterPath, QColor
 from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QGridLayout)
 sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios")); import tema_app
 
@@ -47,10 +48,8 @@ def dati():
     for r in leggi("/proc/meminfo").splitlines():
         if r.startswith("MemTotal"):
             d.append(("Memoria", gb(int(r.split()[1]) * 1024) + " GB")); break
-    try:
-        u = shutil.disk_usage("/")
-        d.append(("Spazio sul disco", gb(u.free) + " GB liberi su " + gb(u.total) + " GB"))
-    except Exception: pass
+    b = C.batteria()
+    if b: d.append(("Batteria", b))
     gpu = esegui("lspci", "-mm")
     for r in gpu.splitlines():
         if "VGA" in r or "3D controller" in r or "Display controller" in r:
@@ -61,9 +60,34 @@ def dati():
     return d
 
 def testo_per_assistenza(d):
-    righe = ["SofiOS " + VERSIONE] + ["%s: %s" % x for x in d]
+    testo, quando = C.versione()
+    righe = ["SofiOS " + testo] + (["Ultimo aggiornamento: " + quando] if quando else []) + ["%s: %s" % x for x in d]
+    try:
+        u = shutil.disk_usage("/"); righe.append("Spazio sul disco: %s GB liberi su %s GB" % (gb(u.free), gb(u.total)))
+    except OSError: pass
     righe.append("Sistema: " + platform.system() + " " + kernel_pulito() + " " + platform.machine())
     return "\n".join(righe)
+
+COLORI = {"Foto": "#ff9500", "Documenti": "#007aff", "Programmi": "#34c759", "Altro": "#8e8e93", "Libero": "#d1d1d6"}
+
+class Barra(QWidget):
+    """il disco in un colpo d'occhio"""
+    def __init__(self):
+        super().__init__(); self.parti = []; self.setFixedHeight(14)
+
+    def paintEvent(self, _):
+        p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        forma = QPainterPath(); forma.addRoundedRect(QRectF(self.rect()), 7, 7); p.setClipPath(forma)
+        p.fillRect(self.rect(), QColor(COLORI["Libero"]))
+        totale = sum(b for _, b in self.parti) or 1; x = 0.0
+        for nome, byte in self.parti:
+            largo = self.width() * byte / totale
+            if byte and nome != "Libero": largo = max(largo, 3)        # anche poca roba si vede
+            p.fillRect(QRectF(x, 0, largo, self.height()), QColor(COLORI[nome])); x += largo
+
+def pieno(byte):
+    if byte < 1e8: return "%d MB" % round(byte / 1e6)
+    return gb(byte) + " GB"
 
 class Info(QWidget):
     def __init__(self):
@@ -75,7 +99,9 @@ class Info(QWidget):
         i.setPixmap(QPixmap(LOGO).scaled(96, 96, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
         v.addWidget(i)
         n = QLabel("SofiOS"); n.setObjectName("nome"); n.setAlignment(Qt.AlignmentFlag.AlignCenter); v.addWidget(n)
-        s = QLabel("Versione " + VERSIONE); s.setObjectName("sotto"); s.setAlignment(Qt.AlignmentFlag.AlignCenter); v.addWidget(s)
+        testo, quando = C.versione()
+        s = QLabel("Versione " + testo + ("\nUltimo aggiornamento: " + quando if quando else ""))
+        s.setObjectName("sotto"); s.setAlignment(Qt.AlignmentFlag.AlignCenter); v.addWidget(s)
         v.addSpacing(14)
         self.d = dati()
         sc = QWidget(); sc.setObjectName("scheda"); g = QGridLayout(sc); g.setContentsMargins(20, 16, 20, 16); g.setHorizontalSpacing(18); g.setVerticalSpacing(8)
@@ -91,6 +117,19 @@ class Info(QWidget):
         v.addWidget(sc)
         for b, corto in valori:   # una riga sola: se e' troppo lungo finisce con "…" (testo intero passandoci sopra)
             b.ensurePolished(); b.setText(b.fontMetrics().elidedText(corto, Qt.TextElideMode.ElideRight, 235))
+        v.addSpacing(8)
+        disco = QWidget(); disco.setObjectName("scheda"); dv = QVBoxLayout(disco); dv.setContentsMargins(20, 14, 20, 14); dv.setSpacing(8)
+        t = QLabel("Spazio sul disco"); t.setObjectName("valore"); dv.addWidget(t)
+        self.barra = Barra(); dv.addWidget(self.barra)
+        self.legenda = QLabel("Guardo cosa occupa spazio…"); self.legenda.setObjectName("chiave"); self.legenda.setWordWrap(True); dv.addWidget(self.legenda)
+        v.addWidget(disco)
+        # contare i file puo' richiedere un po': la finestra intanto si usa
+        self.spazio = None
+        def conta():
+            try: self.spazio = C.spazio()
+            except OSError: self.spazio = []
+        threading.Thread(target=conta, daemon=True).start()
+        self.attesa = QTimer(self); self.attesa.timeout.connect(self.mostra_spazio); self.attesa.start(200)
         v.addSpacing(12)
         c = QLabel(CREDITI); c.setObjectName("crediti"); c.setAlignment(Qt.AlignmentFlag.AlignCenter); v.addWidget(c)
         a = QLabel("© " + ANNO + " " + AZIENDA + " · Tutti i diritti riservati"); a.setObjectName("sotto"); a.setAlignment(Qt.AlignmentFlag.AlignCenter); v.addWidget(a)
@@ -103,6 +142,16 @@ class Info(QWidget):
         v.addLayout(r)
         lic = QPushButton("Componenti e licenze"); lic.setObjectName("secondario"); lic.setFlat(True); lic.clicked.connect(self.mostra_componenti)
         v.addWidget(lic, alignment=Qt.AlignmentFlag.AlignCenter)
+
+    def mostra_spazio(self):
+        if self.spazio is None: return
+        self.attesa.stop()
+        if not self.spazio: self.legenda.setText("Non riesco a leggere il disco."); return
+        self.barra.parti = self.spazio; self.barra.update()
+        colore = lambda n: "#a0a0a5" if n == "Libero" else COLORI[n]
+        self.legenda.setText("&nbsp;&nbsp; ".join('<span style="color:%s">●</span>&nbsp;%s&nbsp;%s' % (colore(n), n, pieno(b).replace(" ", "&nbsp;"))
+                                                   for n, b in self.spazio))
+        self.adjustSize()
 
     def mostra_componenti(self):
         """i programmi di terzi su cui si basa SofiOS, con le loro licenze (le licenze impongono di indicarli)"""
@@ -123,6 +172,8 @@ def main():
     w = Info()
     foto = os.environ.get("SOFIOS_FOTO")
     if foto:
-        w.show(); app.processEvents(); w.grab().save(foto); return 0
+        w.show()
+        while w.spazio is None: app.processEvents()
+        w.mostra_spazio(); app.processEvents(); w.grab().save(foto); return 0
     w.show(); return app.exec()
 if __name__ == "__main__": sys.exit(main())

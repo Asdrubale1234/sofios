@@ -4,6 +4,7 @@ import json, os, re, signal, subprocess, tempfile, threading, time
 
 SOFIOS = os.environ.get("SOFIOS_AGGIORNA", "/usr/local/bin/sofios-aggiorna")
 ELENCO = os.environ.get("SOFIOS_AGGIORNAMENTI", "/var/lib/sofios/aggiornamenti.json")
+ULTIMO = os.environ.get("SOFIOS_ULTIMO", "/var/lib/sofios/ultimo-aggiornamento")     # lo legge «Informazioni su SofiOS»
 APT = os.environ.get("SOFIOS_APT", "apt-get")
 FERMO_DOPO = int(os.environ.get("SOFIOS_AGGIORNA_FERMO", 600))       # secondi senza segni di vita
 OPZIONI = ["-o", "DPkg::Lock::Timeout=300", "-o", "Acquire::Retries=3", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold"]
@@ -123,6 +124,12 @@ def installa(passo=lambda d: None):
             fatto.append("sistema e programmi"); riavvio = any(RIAVVIO.match(n) for n in nomi)
     except Errore as e:
         errori.append("Sistema e programmi: " + str(e))
+    if fatto:
+        try:
+            os.makedirs(os.path.dirname(ULTIMO), exist_ok=True)
+            with open(ULTIMO, "w") as f: f.write(str(time.time()))
+            os.chmod(ULTIMO, 0o644)
+        except OSError: pass
     if not errori:
         salva_elenco({"sofios": 0, "novita": [], "pacchetti": 0, "errori": [], "quando": time.time()})
     return {"fatto": fatto, "errori": errori, "riavvio": riavvio or os.path.exists("/run/reboot-required")}

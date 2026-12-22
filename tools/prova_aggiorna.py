@@ -34,7 +34,7 @@ open(T + "/bin/notify-send", "w").write('#!/bin/sh\necho "$@" >> %s/notifiche\n'
 for f in os.listdir(T + "/bin"): os.chmod(T + "/bin/" + f, 0o755)
 os.environ.update(SOFIOS_URL="file://" + S, SOFIOS_SIGNERS=T + "/signers", SOFIOS_ROOT=R, SOFIOS_VERSIONE=T + "/versione",
                   SOFIOS_LOCK=T + "/lock", SOFIOS_PROVA="1", SOFIOS_PROVA_SCRIPT="1", SOFIOS_AGGIORNA=B + "/bin/sofios-aggiorna",
-                  SOFIOS_AGGIORNAMENTI=T + "/aggiornamenti.json", SOFIOS_AGGIORNA_AIUTANTE=B + "/lib/sofios/aggiorna-aiutante",
+                  SOFIOS_AGGIORNAMENTI=T + "/aggiornamenti.json", SOFIOS_ULTIMO=T + "/ultimo", SOFIOS_AGGIORNA_AIUTANTE=B + "/lib/sofios/aggiorna-aiutante",
                   SOFIOS_AGGIORNA_FERMO="3", SOFIOS_LIB=B + "/lib/sofios", HOME=T + "/casa", XDG_STATE_HOME=T + "/stato",
                   QT_QPA_PLATFORM="offscreen", PATH=T + "/bin:" + os.environ["PATH"])
 sys.path.insert(0, B + "/lib/sofios")
