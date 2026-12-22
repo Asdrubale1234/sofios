@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Converti in PDF
+Comment=Trasforma documenti e foto in PDF e unisci i PDF
+Exec=/usr/local/bin/sofios-converti %F
+Icon=sofios-converti
+Categories=Utility;Office;

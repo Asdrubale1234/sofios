@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Converti in PDF: documenti e foto diventano PDF; volendo tutti in uno solo."""
+import os, sys
+sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios"))
+from PyQt6.QtCore import Qt, QThread, QTimer, pyqtSignal
+from PyQt6.QtGui import QIcon
+from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QCheckBox, QListWidget, QListWidgetItem, QFileDialog
+import tema_app
+import converti_motore as M
+from backup_ui import STILE, testo, bottone, scheda
+
+class Lavoro(QThread):
+    passo = pyqtSignal(str); finito = pyqtSignal(list, list)
+    def __init__(self, parent, *a): super().__init__(parent); self.a = a
+    def run(self): self.finito.emit(*M.converti(*self.a, passo=self.passo.emit))
+
+class Finestra(QWidget):
+    def __init__(self):
+        super().__init__(); self.setObjectName("finestra"); self.setWindowTitle("Converti in PDF")
+        self.setStyleSheet(tema_app.adatta(STILE)); self.setAcceptDrops(True)
+        self.cartella = None; self.lavoro = None
+        v = QVBoxLayout(self); v.setContentsMargins(22, 20, 22, 20); v.setSpacing(12)
+        testa = QHBoxLayout(); testa.addWidget(testo("Converti in PDF", "titolo"), 1)
+        ic = QLabel(); ic.setPixmap(QIcon.fromTheme("sofios-converti").pixmap(72, 72)); testa.addWidget(ic); v.addLayout(testa)
+        scheda(v, testo("Trascina qui i tuoi file", "grande"), testo("Word, Excel, PowerPoint, testi, foto e PDF", "piccolo"),
+               bottone("Scegli i file", self.scegli))
+        self.elenco = QListWidget(); self.elenco.setMinimumHeight(130)
+        f = scheda(v, testo("Da convertire", "grande"), self.elenco)
+        riga = QHBoxLayout()
+        for t, a in (("Su", lambda: self.sposta(-1)), ("Giù", lambda: self.sposta(1)), ("Togli", self.togli)):
+            riga.addWidget(bottone(t, a, True))
+        f.layout().addLayout(riga)
+        self.unisci = QCheckBox("Unisci tutto in un solo PDF"); f.layout().addWidget(self.unisci)
+        self.dove = testo("Nella stessa cartella del file", "piccolo")
+        scheda(v, testo("Dove salvo", "grande"), self.dove, bottone("Cambia cartella", self.cambia, True))
+        self.messaggio = testo("", "avviso"); v.addWidget(self.messaggio)
+        self.vai = bottone("Converti in PDF", self.converti); v.addWidget(self.vai)
+
+    def aggiungi(self, files):
+        no = 0
+        for f in files:
+            if not (os.path.isfile(f) and M.accettato(f)): no += 1; continue
+            i = QListWidgetItem(os.path.basename(f)); i.setData(Qt.ItemDataRole.UserRole, f); i.setToolTip(f); self.elenco.addItem(i)
+        self.messaggio.setText("%d file non si possono convertire." % no if no else "")
+
+    def files(self): return [self.elenco.item(n).data(Qt.ItemDataRole.UserRole) for n in range(self.elenco.count())]
+
+    def dragEnterEvent(self, e):
+        if e.mimeData().hasUrls(): e.acceptProposedAction()
+
+    def dropEvent(self, e): self.aggiungi([u.toLocalFile() for u in e.mimeData().urls() if u.isLocalFile()])
+
+    def scegli(self):
+        tipi = " ".join("*." + x for x in M.DOCUMENTI + M.PRESENTAZIONI + M.IMMAGINI + ("pdf",))
+        self.aggiungi(QFileDialog.getOpenFileNames(self, "Scegli i file", os.path.expanduser("~"), "File (%s)" % tipi)[0])
+
+    def sposta(self, passo):
+        n = self.elenco.currentRow(); m = n + passo
+        if n < 0 or not 0 <= m < self.elenco.count(): return
+        self.elenco.insertItem(m, self.elenco.takeItem(n)); self.elenco.setCurrentRow(m)
+
+    def togli(self):
+        if self.elenco.currentRow() >= 0: self.elenco.takeItem(self.elenco.currentRow())
+
+    def cambia(self):
+        c = QFileDialog.getExistingDirectory(self, "Dove salvo", self.cartella or os.path.expanduser("~"))
+        if c: self.cartella = c; self.dove.setText(c)
+
+    def converti(self):
+        if not self.files(): self.messaggio.setText("Scegli prima almeno un file."); return
+        self.vai.setEnabled(False)
+        self.lavoro = Lavoro(self, self.files(), self.cartella, self.unisci.isChecked())
+        self.lavoro.passo.connect(self.messaggio.setText); self.lavoro.finito.connect(self.fine); self.lavoro.start()
+
+    def fine(self, fatti, errori):
+        self.vai.setEnabled(True)
+        righe = ["Fatto: " + f for f in fatti] + errori
+        if not errori: self.elenco.clear()
+        self.messaggio.setText("\n".join(righe))
+
+    def closeEvent(self, e):
+        if self.lavoro and self.lavoro.isRunning(): self.messaggio.setText("Aspetta che finisca."); e.ignore()
+
+def main():
+    app = QApplication(sys.argv); app.setDesktopFileName("sofios-converti"); app.setWindowIcon(QIcon.fromTheme("sofios-converti"))
+    w = Finestra(); w.resize(480, 760); w.aggiungi([os.path.abspath(a) for a in sys.argv[1:]]); w.show()
+    return app.exec()
+
+if __name__ == "__main__":
+    sys.exit(main())

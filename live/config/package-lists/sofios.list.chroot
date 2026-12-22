@@ -15,6 +15,7 @@ kcalc
 kde-spectacle
 ark
 unar
+poppler-utils
 okular
 gwenview
 print-manager
@@ -47,6 +48,7 @@ thunderbird
 thunderbird-l10n-it
 libreoffice-writer
 libreoffice-calc
+libreoffice-impress
 libreoffice-l10n-it
 hunspell-it
 vlc
