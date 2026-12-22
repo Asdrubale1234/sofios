@@ -1,14 +1,14 @@
 #!/usr/bin/python3
 # Assistenza SofiOS: descrivi il problema, vedi cosa verra' inviato, poi si apre la mail gia' pronta nel programma Mail.
 # Non parte nulla da solo: e' l'utente a premere "Invia" in Mail.
-import os, sys, subprocess, shutil, tempfile, threading, time, platform
+import os, sys, subprocess, shutil, tempfile, threading, time, platform, json, re, getpass, socket
 from urllib.parse import quote
 sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios"))
 from sofios_info import VERSIONE, kernel_pulito
 import risolvi
 from PyQt6.QtCore import Qt, QTimer, QUrl, pyqtSignal
 from PyQt6.QtGui import QIcon, QGuiApplication
-from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QPlainTextEdit, QFileDialog, QMessageBox, QListWidget, QLineEdit)
+from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QPlainTextEdit, QFileDialog, QMessageBox, QListWidget, QLineEdit, QScrollArea, QFrame)
 sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios")); import tema_app
 
 INDIRIZZO = "assistenza@sofilabs.it"
@@ -41,6 +41,34 @@ def salva_bozza(t):
         with os.fdopen(os.open(BOZZA + ".nuova", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f: f.write(t)
         os.replace(BOZZA + ".nuova", BOZZA)
     except OSError: pass
+
+def pulisci(t, utente=None, computer=None):
+    """toglie dagli errori cio' che dice chi sei: nome utente e del computer, mail, indirizzi di rete"""
+    t = re.sub(r"[\w.+-]+@[\w-]+(\.[\w-]+)+", "(mail)", t)
+    t = re.sub(r"\b([0-9a-fA-F]{2}[:_-]){5}[0-9a-fA-F]{2}\b", "(indirizzo)", t)
+    t = re.sub(r"\b(\d{1,3}\.){3}\d{1,3}\b", "(indirizzo)", t)
+    t = re.sub(r"\b(?=[0-9a-fA-F:]*::|(?:[0-9a-fA-F]{1,4}:){4})[0-9a-fA-F]{0,4}(:[0-9a-fA-F]{0,4}){2,7}", "(indirizzo)", t)
+    t = re.sub(r"(SSID|ssid)([ =:]+)('[^']*'|\"[^\"]*\"|\S+)", r"\1\2(rete)", t)
+    t = re.sub(r"/(home|media/[^/\s]+)/[^\s'\"]+", r"/\1/(file)", t)
+    for nome, al_posto in ((utente or getpass.getuser(), "(utente)"), (computer or socket.gethostname(), "(computer)")):
+        if len(nome) > 2: t = re.sub(r"\b%s\b" % re.escape(nome), al_posto, t, flags=re.I)
+    return t
+
+def ultimi_errori(quanti=20):
+    """gli ultimi errori da quando il computer e' acceso, gia' ripuliti; testo vuoto se non ce ne sono"""
+    try:
+        u = subprocess.run(["journalctl", "-q", "-b", "-p", "err", "-n", str(quanti), "--no-pager", "-o", "json"],
+                           capture_output=True, text=True, errors="replace", timeout=20).stdout
+    except (OSError, subprocess.TimeoutExpired): return ""
+    righe = []
+    for r in u.splitlines():
+        try:
+            d = json.loads(r); messaggio = d.get("MESSAGE")
+            if not isinstance(messaggio, str): continue
+            ora = time.strftime("%H:%M", time.localtime(int(d["__REALTIME_TIMESTAMP"]) / 1e6))
+        except (ValueError, KeyError): continue
+        righe.append(pulisci("%s %s: %s" % (ora, d.get("SYSLOG_IDENTIFIER", "?"), " ".join(messaggio.split())))[:200])
+    return "\n".join(righe)
 
 def dati_computer():
     """solo dati tecnici del computer: niente file, nomi o password"""
@@ -75,7 +103,10 @@ class Finestra(QWidget):
         super().__init__()
         self.setObjectName("finestra"); self.setWindowTitle("Assistenza"); self.setWindowIcon(QIcon.fromTheme("sofios-logo", QIcon(LOGO)))
         self.setStyleSheet(tema_app.adatta(STILE)); self.resize(640, 760); self.allegati = []
-        v = QVBoxLayout(self); v.setContentsMargins(26, 22, 26, 20); v.setSpacing(10)
+        fuori = QVBoxLayout(self); fuori.setContentsMargins(0, 0, 0, 0)      # su schermi bassi la finestra scorre
+        area = QScrollArea(); area.setWidgetResizable(True); area.setFrameShape(QFrame.Shape.NoFrame); fuori.addWidget(area)
+        dentro = QWidget(); dentro.setObjectName("finestra"); area.setWidget(dentro); self.dentro = dentro
+        v = QVBoxLayout(dentro); v.setContentsMargins(26, 22, 26, 20); v.setSpacing(10)
         t = QLabel("Chiedi assistenza"); t.setObjectName("titolo")
         testa = QHBoxLayout(); testa.addWidget(t); testa.addStretch(); ic = QLabel(); ic.setPixmap(self.windowIcon().pixmap(48, 48)); testa.addWidget(ic); v.addLayout(testa)
         v.addWidget(QLabel("Che problema hai? Scrivilo con parole tue."))
@@ -102,6 +133,11 @@ class Finestra(QWidget):
         b2 = QPushButton("Cattura lo schermo ora"); b2.setObjectName("secondario"); b2.clicked.connect(self.cattura); r.addWidget(b2); r.addStretch(); v.addLayout(r)
         self.elenco = QListWidget(); self.elenco.setMaximumHeight(72); v.addWidget(self.elenco); self.elenco.hide()
         b3 = self.togli_tasto = QPushButton("Togli l'allegato selezionato"); b3.setObjectName("secondario"); b3.clicked.connect(self.togli); v.addWidget(b3, alignment=Qt.AlignmentFlag.AlignLeft); b3.hide()
+        eb = QPushButton("Allega gli ultimi errori del computer"); eb.setObjectName("secondario"); eb.clicked.connect(self.metti_errori)
+        v.addWidget(eb, alignment=Qt.AlignmentFlag.AlignLeft); self.tasto_errori = eb
+        self.errori = QPlainTextEdit(); self.errori.setReadOnly(True); self.errori.setFixedHeight(110); self.errori.hide(); v.addWidget(self.errori)
+        self.togli_errori = QPushButton("Togli gli errori"); self.togli_errori.setObjectName("secondario"); self.togli_errori.clicked.connect(self.via_errori)
+        v.addWidget(self.togli_errori, alignment=Qt.AlignmentFlag.AlignLeft); self.togli_errori.hide()
         v.addWidget(QLabel("Insieme alla tua descrizione verranno inviati questi dati del computer, e nient'altro:"))
         self.dati = QPlainTextEdit(dati_computer()); self.dati.setReadOnly(True); self.dati.setMaximumHeight(130); v.addWidget(self.dati)
         r2 = QHBoxLayout(); r2.addStretch()
@@ -175,8 +211,18 @@ class Finestra(QWidget):
         if i >= 0: self.elenco.takeItem(i); self.allegati.pop(i)
         self.elenco.setVisible(bool(self.allegati)); self.togli_tasto.setVisible(bool(self.allegati))
 
+    def metti_errori(self):
+        t = ultimi_errori()
+        if not t: QMessageBox.information(self, "Assistenza", "Non ho trovato errori recenti da allegare."); return
+        self.errori.setPlainText(t); self.errori.show(); self.togli_errori.show(); self.tasto_errori.hide()
+
+    def via_errori(self):
+        self.errori.clear(); self.errori.hide(); self.togli_errori.hide(); self.tasto_errori.show()
+
     def corpo(self):
-        return "%s\n\n--- Dati del computer ---\n%s\n" % (self.testo.toPlainText().strip(), self.dati.toPlainText())
+        t = "%s\n\n--- Dati del computer ---\n%s\n" % (self.testo.toPlainText().strip(), self.dati.toPlainText())
+        if self.errori.toPlainText(): t += "\n--- Ultimi errori ---\n%s\n" % self.errori.toPlainText()
+        return t
 
     def prepara(self):
         if not self.testo.toPlainText().strip():

@@ -88,7 +88,20 @@ if PyQt6:
     if os.environ.get("FOTO"):
         for _ in range(5): app.processEvents()
         alto = w.testo.geometry().top() - 30; basso = w.ripreso.geometry().bottom() + 12
-        w.grab().copy(0, alto, w.width(), basso - alto).save(os.environ["FOTO"] + "/bozza.png")
+        w.dentro.grab().copy(0, alto, w.dentro.width(), basso - alto).save(os.environ["FOTO"] + "/bozza.png")
+    sporco = "luca su pc-casa: mario@posta.it 192.168.1.20 aa:bb:cc:dd:ee:ff fe80::1a2b SSID='Casa Rossi' /home/luca/segreto.pdf"
+    pulito = g["pulisci"](sporco, "luca", "pc-casa")
+    esito("errori ripuliti", not any(x in pulito for x in ("luca", "pc-casa", "mario", "192.168", "aa:bb", "fe80", "Rossi", "segreto")))
+    esito("l'ora non si tocca", g["pulisci"]("12:30 kernel: errore", "luca", "pc") == "12:30 kernel: errore")
+    finto("journalctl", """echo '{"MESSAGE":"Errore audio per luca","SYSLOG_IDENTIFIER":"pipewire","__REALTIME_TIMESTAMP":"1766400000000000"}'""")
+    w.metti_errori()
+    esito("errori allegati e visibili", "pipewire: Errore audio" in w.errori.toPlainText() and "Ultimi errori" in w.corpo())
+    if os.environ.get("FOTO"):
+        for _ in range(5): app.processEvents()
+        alto = w.errori.geometry().top() - 14; basso = w.togli_errori.geometry().bottom() + 12
+        w.dentro.grab().copy(0, alto, w.dentro.width(), basso - alto).save(os.environ["FOTO"] + "/errori.png")
+    w.via_errori()
+    esito("errori tolti: non partono", "Ultimi errori" not in w.corpo())
     w.testo.clear()
     esito("testo cancellato: niente bozza", not os.path.exists(g["BOZZA"]))
 
