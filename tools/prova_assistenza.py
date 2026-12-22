@@ -102,6 +102,39 @@ if PyQt6:
         w.dentro.grab().copy(0, alto, w.dentro.width(), basso - alto).save(os.environ["FOTO"] + "/errori.png")
     w.via_errori()
     esito("errori tolti: non partono", "Ultimi errori" not in w.corpo())
+    # invio diretto, con un server finto su questo computer
+    import json, threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from PyQt6.QtGui import QImage, QColor
+    ricevuti, risposte = [], []
+    class Finto(BaseHTTPRequestHandler):
+        def log_message(self, *a): pass
+        def do_POST(self):
+            ricevuti.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            stato, corpo = risposte.pop(0)
+            self.send_response(stato); self.end_headers(); self.wfile.write(json.dumps(corpo).encode())
+    s = ThreadingHTTPServer(("127.0.0.1", 0), Finto); threading.Thread(target=s.serve_forever, daemon=True).start()
+    g["SERVER"] = "http://127.0.0.1:%d/invia" % s.server_port
+    img = QImage(3000, 2000, QImage.Format.Format_RGB32); img.fill(QColor("red")); img.save(T + "/foto.png")
+    w.aggiungi(T + "/foto.png"); w.mail.setText("prova@example.com")
+    def invia(stato, corpo):
+        risposte.append((stato, corpo)); w.manda()
+        fine = time.time() + 10
+        while not w.invia.isEnabled() and time.time() < fine: app.processEvents(); time.sleep(0.02)
+    def scatta(nome):
+        if not os.environ.get("FOTO"): return
+        for _ in range(5): app.processEvents()
+        alto = w.mail.geometry().top() - 34; basso = w.invia.geometry().bottom() + 14
+        w.dentro.grab().copy(0, alto, w.dentro.width(), basso - alto).save(os.environ["FOTO"] + "/" + nome)
+    invia(429, {"ok": False, "errore": "troppi"})
+    esito("invio rifiutato: lo spiega e il testo resta", "Aspetta un minuto" in w.risultato.text() and w.testo.toPlainText() and os.path.exists(g["BOZZA"]))
+    scatta("errore.png")
+    invia(200, {"ok": True})
+    f = QImage(); f.loadFromData(__import__("base64").b64decode(ricevuti[-1]["foto"][0]))
+    esito("parte con testo, mail e foto rimpicciolita", ricevuti[-1]["mail"] == "prova@example.com" and "stampante" in ricevuti[-1]["testo"] and f.width() == 1600)
+    esito("inviato: niente bozza e niente allegati", "Messaggio inviato" in w.risultato.text() and not os.path.exists(g["BOZZA"]) and not w.allegati)
+    scatta("inviato.png")
+    s.shutdown()
     w.testo.clear()
     esito("testo cancellato: niente bozza", not os.path.exists(g["BOZZA"]))
 

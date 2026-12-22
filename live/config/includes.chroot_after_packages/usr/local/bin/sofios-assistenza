@@ -1,17 +1,20 @@
 #!/usr/bin/python3
-# Assistenza SofiOS: descrivi il problema, vedi cosa verra' inviato, poi si apre la mail gia' pronta nel programma Mail.
-# Non parte nulla da solo: e' l'utente a premere "Invia" in Mail.
-import os, sys, subprocess, shutil, tempfile, threading, time, platform, json, re, getpass, socket
-from urllib.parse import quote
+# Assistenza SofiOS: descrivi il problema, vedi cosa verra' inviato e premi "Invia": non serve configurare la posta.
+# Non parte nulla da solo. Il server e' in server/assistenza nel repository.
+import os, sys, subprocess, shutil, tempfile, threading, time, json, re, getpass, socket, base64
+import urllib.request, urllib.error
 sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios"))
 from sofios_info import VERSIONE, kernel_pulito
 import risolvi
-from PyQt6.QtCore import Qt, QTimer, QUrl, pyqtSignal
-from PyQt6.QtGui import QIcon, QGuiApplication
+from PyQt6.QtCore import Qt, QTimer, QBuffer, QByteArray, QIODevice, pyqtSignal
+from PyQt6.QtGui import QIcon, QGuiApplication, QImage, QPainter
 from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QPlainTextEdit, QFileDialog, QMessageBox, QListWidget, QLineEdit, QScrollArea, QFrame)
 sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios")); import tema_app
 
 INDIRIZZO = "assistenza@sofilabs.it"
+SERVER = os.environ.get("SOFIOS_ASSISTENZA_URL", "https://aiuto.sofilabs.it/invia")
+MOTIVI = {"mail": "L'indirizzo mail non sembra giusto.", "troppi": "Troppi invii vicini. Aspetta un minuto e riprova.",
+          "troppo-grande": "Le immagini sono troppe: togline qualcuna.", "foto": "Puoi allegare al massimo 5 immagini."}
 BOZZA = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "sofios", "assistenza-bozza.txt")
 LOGO = os.environ.get("SOFIOS_LOGO", "/usr/share/sofios/logo.png")
 STILE = """
@@ -89,15 +92,35 @@ def dati_computer():
     r.append("Avvio: " + ("dalla chiavetta (prova)" if "boot=live" in leggi("/proc/cmdline") else "installato"))
     return "\n".join(r)
 
-def posta_configurata():
-    """Mail ha almeno un account con un indirizzo? (si legge solo se c'e', non il contenuto)"""
-    import glob, re
-    for f in glob.glob(os.path.expanduser("~/.thunderbird/*/prefs.js")):
-        if re.search(r'mail\.identity\.\w+\.useremail",\s*"[^"\s]+@[^"\s]+"', leggi(f)): return True
-    return False
+def foto_leggera(f):
+    """l'immagine rimpicciolita in JPEG: pesa poco e perde i dati nascosti (luogo, telefono). None se non si legge"""
+    img = QImage(f)
+    if img.isNull(): return None
+    if max(img.width(), img.height()) > 1600:
+        img = img.scaled(1600, 1600, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+    # si ridisegna su bianco: trasparenze e scritte nascoste nel file non passano
+    pulita = QImage(img.size(), QImage.Format.Format_RGB32); pulita.fill(Qt.GlobalColor.white)
+    p = QPainter(pulita); p.drawImage(0, 0, img); p.end()
+    dati = QByteArray(); uscita = QBuffer(dati); uscita.open(QIODevice.OpenModeFlag.WriteOnly)
+    if not pulita.save(uscita, "JPEG", 80): return None
+    return base64.b64encode(bytes(dati)).decode()
+
+def spedisci(dati):
+    """manda il messaggio al server; torna "" se e' partito, altrimenti la frase da mostrare"""
+    richiesta = urllib.request.Request(SERVER, json.dumps(dati).encode(), {"Content-Type": "application/json", "User-Agent": "SofiOS-Assistenza/" + VERSIONE})
+    try:
+        with urllib.request.urlopen(richiesta, timeout=40) as r:
+            if json.load(r).get("ok") is True: return ""
+    except urllib.error.HTTPError as e:
+        try: return MOTIVI.get(json.load(e).get("errore"), "Non sono riuscito a inviare. Riprova più tardi.")
+        except (ValueError, AttributeError, OSError): pass
+    except Exception:
+        return "Non sono riuscito a inviare. Controlla che Internet funzioni."
+    return "Non sono riuscito a inviare. Riprova più tardi."
 
 class Finestra(QWidget):
     risolto = pyqtSignal(object)
+    spedito = pyqtSignal(str)
 
     def __init__(self):
         super().__init__()
@@ -118,7 +141,7 @@ class Finestra(QWidget):
         self.azione = QPushButton(); self.azione.setObjectName("secondario"); self.azione.hide(); self.azione.clicked.connect(self.fai_azione)
         v.addWidget(self.azione, alignment=Qt.AlignmentFlag.AlignLeft); self.chiave_azione = ""; self.risolto.connect(self.mostra_esito)
         v.addWidget(QLabel("Non si è risolto? Scrivi all'assistenza."))
-        n = QLabel("Racconta cosa non funziona. Si aprirà una mail già scritta, indirizzata a %s: la leggi e, se va bene, premi «Invia»." % INDIRIZZO)
+        n = QLabel("Racconta cosa non funziona e premi «Invia»: arriva a Sofi Labs, senza configurare la posta.")
         n.setWordWrap(True); n.setObjectName("nota"); v.addWidget(n)
         v.addWidget(QLabel("Cosa è successo? Se vedi un messaggio di errore, scrivilo qui così com'è."))
         self.testo = QPlainTextEdit(); self.testo.setMinimumHeight(110); v.addWidget(self.testo)
@@ -140,9 +163,15 @@ class Finestra(QWidget):
         v.addWidget(self.togli_errori, alignment=Qt.AlignmentFlag.AlignLeft); self.togli_errori.hide()
         v.addWidget(QLabel("Insieme alla tua descrizione verranno inviati questi dati del computer, e nient'altro:"))
         self.dati = QPlainTextEdit(dati_computer()); self.dati.setReadOnly(True); self.dati.setMaximumHeight(130); v.addWidget(self.dati)
+        v.addWidget(QLabel("La tua mail, per risponderti"))
+        self.mail = QLineEdit(); self.mail.setPlaceholderText("nome@esempio.it"); v.addWidget(self.mail)
+        self.risultato = QLabel(); self.risultato.setWordWrap(True); self.risultato.hide(); v.addWidget(self.risultato)
+        self.copia = QPushButton("Copia il testo"); self.copia.setObjectName("secondario"); self.copia.hide()
+        self.copia.clicked.connect(lambda: QGuiApplication.clipboard().setText(self.corpo())); v.addWidget(self.copia, alignment=Qt.AlignmentFlag.AlignLeft)
+        self.spedito.connect(self.mostra_invio)
         r2 = QHBoxLayout(); r2.addStretch()
         c = QPushButton("Chiudi"); c.setObjectName("secondario"); c.clicked.connect(self.close); r2.addWidget(c)
-        self.invia = QPushButton("Prepara la mail"); self.invia.clicked.connect(self.prepara); r2.addWidget(self.invia); v.addLayout(r2)
+        self.invia = QPushButton("Invia"); self.invia.clicked.connect(self.manda); r2.addWidget(self.invia); v.addLayout(r2)
 
     def cerca(self):
         if not self.domanda.text().strip() or not self.domanda.isEnabled(): return
@@ -224,32 +253,27 @@ class Finestra(QWidget):
         if self.errori.toPlainText(): t += "\n--- Ultimi errori ---\n%s\n" % self.errori.toPlainText()
         return t
 
-    def prepara(self):
+    def manda(self):
+        mail = self.mail.text().strip()
         if not self.testo.toPlainText().strip():
             QMessageBox.information(self, "Assistenza", "Scrivi prima cosa non funziona."); return
-        # formato "compose" di Mail: valori con caratteri speciali codificati
-        arg = "to=%s,subject=%s,body=%s" % (INDIRIZZO, quote("Assistenza SofiOS", safe=""), quote(self.corpo(), safe=""))
-        if self.allegati: arg += ",attachment=" + ",".join(QUrl.fromLocalFile(f).toString() for f in self.allegati)
-        if not os.environ.get("SOFIOS_FOTO") and not posta_configurata():
-            m = QMessageBox(self); m.setWindowTitle("Assistenza"); m.setIcon(QMessageBox.Icon.Information)
-            m.setText("Prima configura la posta")
-            m.setInformativeText("Per spedire la mail serve un account di posta: si fa una volta sola, ti bastano il tuo indirizzo e la password.\n\n"
-                                 "Intanto il testo è pronto: lo copio, così lo incolli in una mail a %s." % INDIRIZZO)
-            m.setDetailedText(self.corpo())
-            conf = m.addButton("Configura la posta", QMessageBox.ButtonRole.AcceptRole)
-            cop = m.addButton("Solo copia il testo", QMessageBox.ButtonRole.ActionRole); m.addButton("Annulla", QMessageBox.ButtonRole.RejectRole)
-            m.exec()
-            if m.clickedButton() in (conf, cop):
-                QGuiApplication.clipboard().setText(self.corpo())
-                if m.clickedButton() is conf:
-                    for prog in ("thunderbird", "sofios-mail"):
-                        if shutil.which(prog): subprocess.Popen([prog], start_new_session=True); break
-            return
-        for prog in ("thunderbird", "sofios-mail"):
-            if shutil.which(prog):
-                subprocess.Popen([prog, "-compose", arg], start_new_session=True); self.close(); return
-        QGuiApplication.clipboard().setText(self.corpo())
-        QMessageBox.information(self, "Assistenza", "Non trovo il programma Mail. Ho copiato il testo: incollalo in una mail a %s." % INDIRIZZO)
+        if not re.fullmatch(r"[^\s@<>,;\"]+@[^\s@<>,;\"]+\.[^\s@<>,;\"]+", mail):
+            QMessageBox.information(self, "Assistenza", "Scrivi la tua mail, così possiamo risponderti."); return
+        foto = [foto_leggera(f) for f in self.allegati]
+        if None in foto:
+            QMessageBox.information(self, "Assistenza", "Non riesco a leggere l'immagine «%s»: toglila e riprova." % os.path.basename(self.allegati[foto.index(None)])); return
+        dati = {"mail": mail, "testo": self.testo.toPlainText(), "dati": self.dati.toPlainText(), "errori": self.errori.toPlainText(), "foto": foto}
+        self.invia.setEnabled(False); self.invia.setText("Invio…"); self.risultato.hide(); self.copia.hide()
+        threading.Thread(target=lambda: self.spedito.emit(spedisci(dati)), daemon=True).start()
+
+    def mostra_invio(self, errore):
+        self.invia.setEnabled(True); self.invia.setText("Invia")
+        if errore:
+            self.risultato.setText("⚠ " + errore + "\nIl testo resta qui. Puoi anche copiarlo e scrivere a %s." % INDIRIZZO); self.copia.show()
+        else:
+            self.risultato.setText("✔ Messaggio inviato. Ti rispondiamo a %s." % self.mail.text().strip())
+            self.testo.clear(); self.ripreso.hide(); self.via_errori(); self.allegati.clear(); self.elenco.clear(); self.elenco.hide(); self.togli_tasto.hide()
+        self.risultato.show()
 
 def main():
     app = QApplication(sys.argv); app.setApplicationName("Assistenza"); app.setDesktopFileName("sofios-assistenza")
