@@ -66,6 +66,9 @@ def _blocco(b, chiaro):
 def _morbidi(stile):
     return re.sub(r"(border-radius\s*:\s*)(\d+)(px)", lambda m: "%s%d%s" % (m.group(1), round(int(m.group(2)) * 1.4), m.group(3)), stile)
 
+# scritte della finestra di stampa di Qt, dette in modo semplice (Luca, 22/12)
+SEMPLICI = {"Print to File (PDF)": "Salva in PDF", "Output &file:": "&Salva come:", "Local file": "Questo computer", "Write PDF file": "File PDF"}
+
 def italiano():
     """i tasti e le finestre gia' pronte di Qt (Annulla, Stampa...) in italiano"""
     try:
@@ -77,6 +80,10 @@ def italiano():
         cartelle = [QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath), "/usr/share/qt6/translations"]
         if any(t.load("qtbase_it", c) for c in cartelle):
             app.installTranslator(t); app._italiano = t
+        class Semplici(QTranslator):       # installato per ultimo: ha la precedenza
+            def isEmpty(self): return False
+            def translate(self, contesto, sorgente, commento=None, n=-1): return SEMPLICI.get(sorgente)
+        app._semplici = Semplici(app); app.installTranslator(app._semplici)
     except Exception:
         pass
 
