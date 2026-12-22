@@ -57,7 +57,7 @@ def dati():
             p = [x.strip('"') for x in r.split('"') if x.strip() and x.strip() != ""]
             if len(p) >= 4: d.append(("Grafica", p[3] if len(p) > 3 else p[-1])); break
     agg = esegui("systemctl", "is-enabled", "sofios-aggiorna.timer")
-    d.append(("Aggiornamenti automatici", "Attivi" if agg == "enabled" else "Non attivi"))
+    d.append(("Controllo aggiornamenti", "Attivo" if agg == "enabled" else "Non attivo"))
     return d
 
 def testo_per_assistenza(d):

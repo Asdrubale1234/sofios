@@ -3,14 +3,15 @@
 import os, sys
 sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios"))
 from sofios_info import bottone_informazioni
-import subprocess
+import json, subprocess, time
 from PyQt6.QtCore import Qt, QProcess
 from PyQt6.QtGui import QIcon, QPixmap
-from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QCheckBox
+from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QCheckBox, QProgressBar, QScrollArea, QFrame
 sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios")); import tema_app
 
 LOGO = os.environ.get("SOFIOS_LOGO", "/usr/share/sofios/logo.png")
-PROGRAMMA = os.environ.get("SOFIOS_AGGIORNA", "/usr/local/bin/sofios-aggiorna")
+AIUTANTE = os.environ.get("SOFIOS_AGGIORNA_AIUTANTE", "/usr/local/lib/sofios/aggiorna-aiutante")
+ELENCO = os.environ.get("SOFIOS_AGGIORNAMENTI", "/var/lib/sofios/aggiornamenti.json")
 SICUREZZA = os.environ.get("SOFIOS_SICUREZZA", "/usr/local/lib/sofios/sicurezza-auto")
 STILE = """
 QWidget#finestra { background: #0b2740; }
@@ -22,7 +23,20 @@ QPushButton:hover { background: #ffe19e; }
 QPushButton:disabled { background: #2a4d6e; color: #9fc2e4; }
 QCheckBox { color: #d4e6f8; font-size: 13px; spacing: 8px; }
 QPushButton#secondario { background: #1e6fa8; color: #ffffff; font-weight: 600; }
+QLabel#voce { color: #ffffff; font-size: 14px; font-weight: 700; }
+QScrollArea { background: transparent; border: none; }
+QWidget#elenco { background: transparent; }
+QProgressBar { background: #12365a; border: 1px solid #1e4f7c; border-radius: 6px; min-height: 12px; max-height: 12px; }
+QProgressBar::chunk { background: #ffd479; border-radius: 5px; }
 """
+
+def letto():
+    """l'ultimo controllo fatto (anche da solo), se e' di oggi"""
+    try:
+        with open(ELENCO, encoding="utf-8") as f: d = json.load(f)
+        return d if time.time() - d["quando"] < 86400 and not d["errori"] else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 class Aggiorna(QWidget):
     def __init__(self):
@@ -35,13 +49,17 @@ class Aggiorna(QWidget):
         t = QLabel("Aggiorna SofiOS"); t.setObjectName("titolo"); t.setAlignment(Qt.AlignmentFlag.AlignCenter); v.addWidget(t)
         self.stato = QLabel("Controlla se ci sono novità per il tuo computer."); self.stato.setObjectName("stato")
         self.stato.setWordWrap(True); self.stato.setAlignment(Qt.AlignmentFlag.AlignCenter); self.stato.setMinimumHeight(48); v.addWidget(self.stato)
+        self.area = QScrollArea(); self.area.setWidgetResizable(True); self.area.setFrameShape(QFrame.Shape.NoFrame); self.area.hide(); v.addWidget(self.area)
+        self.barra = QProgressBar(); self.barra.setTextVisible(False); self.barra.hide(); v.addWidget(self.barra)
         self.sic = QCheckBox("Installa da solo gli aggiornamenti di sicurezza"); self.sic.setToolTip("Solo le correzioni di sicurezza, in silenzio. Prima di ognuna SofiOS salva una copia per poter tornare indietro.")
         self.sic.setChecked(self.sicurezza_attiva()); self.sic.toggled.connect(self.cambia_sicurezza); v.addWidget(self.sic)
-        r = QHBoxLayout(); r.addWidget(bottone_informazioni(self, "Aggiorna SofiOS", "Installa gli aggiornamenti di SofiOS, solo se firmati da noi.")); r.addStretch()
-        self.chiudi = QPushButton("Chiudi"); self.chiudi.setObjectName("secondario"); self.chiudi.clicked.connect(self.close); r.addWidget(self.chiudi)
-        self.vai = QPushButton("Controlla aggiornamenti"); self.vai.clicked.connect(self.avvia); r.addWidget(self.vai)
+        r = QHBoxLayout(); r.addWidget(bottone_informazioni(self, "Aggiorna SofiOS", "Aggiorna SofiOS, il sistema e i programmi. Le novità di SofiOS si installano solo se firmate da noi.")); r.addStretch()
+        self.chiudi = QPushButton("Chiudi"); self.chiudi.setObjectName("secondario"); self.chiudi.clicked.connect(self.secondo); r.addWidget(self.chiudi)
+        self.vai = QPushButton("Controlla aggiornamenti"); self.vai.clicked.connect(self.premuto); r.addWidget(self.vai)
         v.addLayout(r)
-        self.uscita = ""
+        self.p = None; self.resto = bytearray(); self.risposta = {}; self.azione = "controlla"; self.riavvia = False
+        d = letto()
+        if d and (d["sofios"] or d["pacchetti"]): self.mostra(d)
 
     def sicurezza_attiva(self):
         try:
@@ -58,32 +76,89 @@ class Aggiorna(QWidget):
         if not ok:   # annullato: la casella torna com'era
             self.sic.blockSignals(True); self.sic.setChecked(not acceso); self.sic.blockSignals(False)
 
-    def avvia(self):
-        self.vai.setEnabled(False); self.chiudi.setEnabled(False); self.stato.setText("Controllo in corso…"); self.uscita = ""
-        self.p = QProcess(self); self.p.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
-        self.p.readyReadStandardOutput.connect(self.leggi); self.p.finished.connect(self.fine)
-        self.p.errorOccurred.connect(lambda _: self.fine(1, None))
-        self.p.start(PROGRAMMA, [])
+    # ---- tasti ----
+    def premuto(self):
+        if self.riavvia: subprocess.run(["systemctl", "reboot"]); return
+        self.avvia(self.azione)
+
+    def secondo(self):
+        self.close()
+
+    def avvia(self, azione):
+        if self.p is not None: return
+        self.vai.setEnabled(False); self.chiudi.setEnabled(False); self.area.hide(); self.chiudi.setVisible(azione != "installa"); self.resto = bytearray(); self.risposta = {}
+        self.stato.setText("Controllo in corso…" if azione == "controlla" else "Comincio…")
+        self.barra.setRange(0, 0); self.barra.show()
+        p = self.p = QProcess(self)
+        p.readyReadStandardOutput.connect(self.leggi); p.finished.connect(lambda c, _: self.fine(c))
+        p.errorOccurred.connect(lambda e: self.fine(1) if e == QProcess.ProcessError.FailedToStart else None)
+        diretto = os.geteuid() == 0 or "SOFIOS_AGGIORNA_AIUTANTE" in os.environ
+        p.start(AIUTANTE if diretto else "pkexec", [azione] if diretto else [AIUTANTE, azione])
 
     def leggi(self):
-        self.uscita += bytes(self.p.readAllStandardOutput()).decode("utf-8", "replace")
-        righe = [x for x in self.uscita.splitlines() if x.strip()]
-        if righe: self.stato.setText(righe[-1])
+        self.resto.extend(bytes(self.p.readAllStandardOutput()))
+        while b"\n" in self.resto:
+            i = self.resto.index(b"\n"); riga = bytes(self.resto[:i]); del self.resto[:i + 1]
+            try: d = json.loads(riga)
+            except ValueError: continue
+            if "passo" in d: self.passo(d["passo"])
+            else: self.risposta = d
 
-    def fine(self, codice, _):
-        righe = [x for x in self.uscita.splitlines() if x.strip()]
-        if codice in (126, 127) or (codice != 0 and not righe):
-            self.stato.setText("Aggiornamento annullato.")
-        elif righe:
-            self.stato.setText(righe[-1])
-        self.vai.setText("Controlla di nuovo"); self.vai.setEnabled(True); self.chiudi.setEnabled(True)
+    def passo(self, d):
+        if "percento" in d:
+            self.barra.setRange(0, 100); self.barra.setValue(d["percento"])
+            self.stato.setText("%s %d%%" % (self.stato.text().split("…")[0] + "…", d["percento"]))
+        else:
+            self.barra.setRange(0, 0); self.stato.setText(d["testo"])
+
+    def fine(self, codice):
+        if self.p is None: return
+        self.leggi(); p, self.p = self.p, None; p.deleteLater()
+        self.barra.hide(); self.vai.setEnabled(True); self.chiudi.setEnabled(True); self.chiudi.setVisible(True)
+        if not self.risposta.get("ok"):
+            self.stato.setText(self.risposta.get("errore") or "Aggiornamento annullato."); self.vai.setText("Riprova"); return
+        d = self.risposta["dati"]
+        if "fatto" in d: self.finito(d)
+        else: self.mostra(d)
+
+    def mostra(self, d):
+        """le novita' prima di installare"""
+        errori = "\n".join(d["errori"])
+        if not d["sofios"] and not d["pacchetti"]:
+            self.stato.setText(errori or "È tutto aggiornato."); self.azione = "controlla"
+            self.vai.setText("Riprova" if errori else "Controlla di nuovo"); return
+        elenco = QWidget(); elenco.setObjectName("elenco"); c = QVBoxLayout(elenco); c.setContentsMargins(0, 0, 8, 0); c.setSpacing(4)
+        def riga(testo, nome=""):
+            x = QLabel(testo); x.setObjectName(nome); x.setWordWrap(True); c.addWidget(x)
+        for n in d["novita"]: riga(n["titolo"], "voce"); riga(n["testo"])
+        if d["sofios"] and not d["novita"]: riga("Novità di SofiOS", "voce")
+        if d["pacchetti"]:
+            riga("Sistema e programmi", "voce")
+            riga("1 correzione da installare." if d["pacchetti"] == 1 else "%d correzioni e miglioramenti da installare." % d["pacchetti"])
+        c.addStretch(1); self.area.setWidget(elenco); self.area.setFixedHeight(min(260, elenco.sizeHint().height() + 8)); self.area.show()
+        self.stato.setText("Ecco cosa c'è di nuovo." + ("\n" + errori if errori else "")); self.azione = "installa"; self.vai.setText("Aggiorna adesso")
+
+    def finito(self, d):
+        self.area.hide()
+        if d["errori"]:
+            prima = "Aggiornato: %s.\n" % ", ".join(d["fatto"]) if d["fatto"] else ""
+            self.stato.setText(prima + "Non riuscito.\n" + "\n".join(d["errori"])); self.azione = "installa"; self.vai.setText("Riprova")
+        elif d["riavvio"]:
+            self.stato.setText("Aggiornato. Per finire serve un riavvio."); self.riavvia = True
+            self.vai.setText("Riavvia ora"); self.chiudi.setText("Più tardi")
+        else:
+            self.stato.setText("È tutto aggiornato."); self.azione = "controlla"; self.vai.setText("Controlla di nuovo")
+
+    def closeEvent(self, e):
+        if self.p is not None and self.azione == "installa": e.ignore(); return      # non si chiude a meta' installazione
+        e.accept()
 
 def main():
     app = QApplication(sys.argv); app.setApplicationName("Aggiorna SofiOS"); app.setDesktopFileName("sofios-aggiorna")
     w = Aggiorna()
     if os.environ.get("SOFIOS_FOTO"):
         if os.environ.get("SOFIOS_AVVIA"):
-            w.avvia(); w.p.waitForFinished(20000); app.processEvents()
+            w.avvia("controlla"); w.p.waitForFinished(20000); app.processEvents()
         w.show(); app.processEvents(); w.grab().save(os.environ["SOFIOS_FOTO"]); return 0
     w.show(); return app.exec()
 if __name__ == "__main__": sys.exit(main())

@@ -1,0 +1,9 @@
+[Unit]
+Description=Controllo degli avvisi di aggiornamento
+
+[Timer]
+OnStartupSec=8min
+OnUnitActiveSec=2h
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Controllo degli aggiornamenti acceso di serie: cerca soltanto, avvisa, e installa solo quando lo chiede la persona
+chmod 755 /usr/local/lib/sofios/aggiorna-aiutante /usr/local/lib/sofios/aggiorna-avviso
+systemctl enable sofios-aggiorna.timer
+systemctl --global enable sofios-aggiorna-avviso.timer
+exit 0

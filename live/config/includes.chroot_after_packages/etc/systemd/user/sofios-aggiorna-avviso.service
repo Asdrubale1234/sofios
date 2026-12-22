@@ -1,0 +1,6 @@
+[Unit]
+Description=Avviso quando ci sono aggiornamenti di SofiOS
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/sofios/aggiorna-avviso

@@ -66,7 +66,22 @@ def _blocco(b, chiaro):
 def _morbidi(stile):
     return re.sub(r"(border-radius\s*:\s*)(\d+)(px)", lambda m: "%s%d%s" % (m.group(1), round(int(m.group(2)) * 1.4), m.group(3)), stile)
 
+def italiano():
+    """i tasti e le finestre gia' pronte di Qt (Annulla, Stampa...) in italiano"""
+    try:
+        from PyQt6.QtCore import QLibraryInfo, QTranslator
+        from PyQt6.QtWidgets import QApplication
+        app = QApplication.instance()
+        if app is None or getattr(app, "_italiano", None) is not None: return
+        t = QTranslator(app)
+        cartelle = [QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath), "/usr/share/qt6/translations"]
+        if any(t.load("qtbase_it", c) for c in cartelle):
+            app.installTranslator(t); app._italiano = t
+    except Exception:
+        pass
+
 def adatta(stile):
+    italiano()
     chiaro = _chiaro()
     stile = _morbidi(stile)
     if "{" not in stile:      # stile di un solo elemento (senza selettore): si adatta allo stesso modo, altrimenti nel tema chiaro resta bianco su bianco

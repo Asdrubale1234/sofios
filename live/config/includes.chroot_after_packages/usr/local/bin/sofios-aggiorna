@@ -14,7 +14,7 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 # un solo aggiornamento alla volta (quello automatico e quello avviato a mano non si sovrappongono)
 LOCK="${SOFIOS_LOCK:-/run/sofios-aggiorna.lock}"
 exec 9>"$LOCK"
-flock -n 9 || { echo "Un aggiornamento è già in corso. Riprova tra poco."; exit 0; }
+flock -n 9 || { echo "Un aggiornamento è già in corso. Riprova tra poco."; exit 5; }
 dica(){ echo "$*"; }
 cur=$(tr -dc 0-9 < "$VERF" 2>/dev/null || true); cur=${cur:-0}
 
@@ -22,8 +22,7 @@ curl -fsSL --max-time 60 "$BASE/versione.txt" -o "$T/v.txt" || { dica "Non riesc
 hint=$(tr -dc 0-9 < "$T/v.txt"); hint=${hint:-0}
 if [ "$hint" -le "$cur" ]; then dica "SofiOS è già aggiornato."; exit 0; fi
 
-curl -fsSL --max-time 600 "$BASE/aggiornamento.tar.gz" -o "$T/a.tgz"
-curl -fsSL --max-time 60 "$BASE/aggiornamento.tar.gz.sig" -o "$T/a.sig"
+curl -fsSL --max-time 600 "$BASE/aggiornamento.tar.gz" -o "$T/a.tgz" && curl -fsSL --max-time 60 "$BASE/aggiornamento.tar.gz.sig" -o "$T/a.sig" || { dica "Non riesco a scaricare l'aggiornamento: verifica la connessione a Internet."; exit 2; }
 
 # 1. La firma deve essere quella di SofiOS
 if ! ssh-keygen -Y verify -f "$SIGNERS" -I sofios-aggiornamenti -n sofios-update -s "$T/a.sig" < "$T/a.tgz" >/dev/null 2>&1; then
@@ -42,7 +41,18 @@ mkdir "$T/x"; tar -xzf "$T/a.tgz" -C "$T/x" --no-same-owner --no-same-permission
 new=$(tr -dc 0-9 < "$T/x/VERSIONE"); new=${new:-0}
 if [ "$new" -le "$cur" ]; then dica "SofiOS è già aggiornato."; exit 0; fi
 
-[ -d "$T/x/files" ] && cp -a "$T/x/files/." "$ROOT/"
-if [ -f "$T/x/aggiorna.sh" ] && [ -z "${SOFIOS_PROVA:-}" ]; then bash "$T/x/aggiorna.sh" || true; fi
+# solo controllo: porta fuori le novita' del pacchetto (gia' verificato) e non installa niente
+if [ "${1:-}" = "controlla" ]; then
+  echo "$new" > "$2/numero"
+  cp "$T/x/files/usr/share/sofios/novita/$new.json" "$2/novita.json" 2>/dev/null || true
+  exit 0
+fi
+
+if [ -d "$T/x/files" ]; then
+  cp -a "$T/x/files/." "$ROOT/" || { dica "Non riesco a copiare i file dell'aggiornamento (spazio finito?). Riprova."; exit 4; }
+fi
+if [ -f "$T/x/aggiorna.sh" ] && { [ -z "${SOFIOS_PROVA:-}" ] || [ -n "${SOFIOS_PROVA_SCRIPT:-}" ]; }; then
+  bash "$T/x/aggiorna.sh" || { dica "Un passaggio dell'aggiornamento non è riuscito. La versione non è cambiata: riprova."; exit 4; }
+fi
 echo "$new" > "$VERF"
 dica "SofiOS aggiornato alla versione $new."

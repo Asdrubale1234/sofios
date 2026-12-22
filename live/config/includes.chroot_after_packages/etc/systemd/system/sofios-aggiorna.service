@@ -1,8 +1,9 @@
 [Unit]
+ConditionKernelCommandLine=!boot=live
 Description=Aggiornamenti di SofiOS
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/sofios-aggiorna
+ExecStart=/usr/local/lib/sofios/aggiorna-aiutante controlla

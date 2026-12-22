@@ -1,0 +1,24 @@
+#!/usr/bin/python3
+# Gira nella sessione dell'utente: avvisa una volta quando ci sono aggiornamenti nuovi.
+import json, os, subprocess, sys
+ELENCO = os.environ.get("SOFIOS_AGGIORNAMENTI", "/var/lib/sofios/aggiornamenti.json")
+
+def main():
+    try:
+        with open(ELENCO, encoding="utf-8") as f: d = json.load(f)
+    except (OSError, ValueError): return 0
+    memoria = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "sofios", "aggiornamenti-visti")
+    if not d.get("sofios") and not d.get("pacchetti"):
+        if os.path.exists(memoria): os.remove(memoria)         # tutto installato: il prossimo si dice di nuovo
+        return 0
+    cosa = "sofios %d" % d["sofios"] if d.get("sofios") else "pacchetti"
+    try: vista = open(memoria).read()
+    except OSError: vista = ""
+    if cosa == vista: return 0
+    testo = "Ci sono novità di SofiOS. Apri «Aggiorna SofiOS»." if d.get("sofios") else "Ci sono aggiornamenti da installare. Apri «Aggiorna SofiOS»."
+    if subprocess.run(["notify-send", "-a", "Aggiorna SofiOS", "-i", "sofios-aggiorna", "Aggiorna SofiOS", testo]).returncode == 0:
+        os.makedirs(os.path.dirname(memoria), exist_ok=True)
+        with open(memoria, "w") as f: f.write(cosa)
+    return 0
+
+sys.exit(main())

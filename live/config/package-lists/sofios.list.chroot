@@ -87,6 +87,7 @@ snapper
 # --- Backup nostro ---
 restic
 libnotify-bin
+qt6-translations-l10n
 gdisk
 parted
 systemd-zram-generator

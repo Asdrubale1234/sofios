@@ -92,14 +92,8 @@ class Benvenuto(QWidget):
                 "Per installarlo sul computer apri il menu e scegli «Installa SofiOS». "
                 "Se il sistema chiede una password, è «live»."))
         else:
-            self.btn_agg = QPushButton("Attiva gli aggiornamenti automatici")
-            self.btn_agg.setObjectName("secondario")
-            self.btn_agg.setCursor(Qt.CursorShape.PointingHandCursor)
-            self.btn_agg.clicked.connect(self.attiva_aggiornamenti)
             dx.addWidget(scheda("Aggiornamenti",
-                "SofiOS si aggiorna con pacchetti firmati. Puoi farlo quando vuoi da «Aggiorna SofiOS» "
-                "nel menu, oppure lasciare che avvenga da solo.", self.btn_agg))
-            self.controlla_stato()
+                "SofiOS controlla da solo e ti avvisa quando c'è qualcosa di nuovo. Installi tu da «Aggiorna SofiOS», nel menu."))
 
         dx.addWidget(scheda("Programmi",
             "Apri il menu (il logo in alto a sinistra) per trovare i programmi. "
@@ -113,29 +107,6 @@ class Benvenuto(QWidget):
         b.clicked.connect(self.chiudi); piede.addWidget(b)
         dx.addLayout(piede)
         radice.addLayout(dx, 1)
-
-    def controlla_stato(self):
-        try:
-            r = subprocess.run(["systemctl", "is-enabled", "sofios-aggiorna.timer"],
-                               capture_output=True, text=True, timeout=5)
-            if r.stdout.strip() == "enabled":
-                self.btn_agg.setText("Aggiornamenti automatici attivi ✓"); self.btn_agg.setEnabled(False)
-        except Exception:
-            pass
-
-    def attiva_aggiornamenti(self):
-        # senza bloccare la finestra mentre si chiede la password
-        self.btn_agg.setEnabled(False); self.btn_agg.setText("Attivo…")
-        self.proc = QProcess(self)
-        self.proc.finished.connect(self.fine_attivazione)
-        self.proc.errorOccurred.connect(lambda _: self.fine_attivazione(1, None))
-        self.proc.start("pkexec", ["systemctl", "enable", "--now", "sofios-aggiorna.timer"])
-
-    def fine_attivazione(self, codice, _stato):
-        if codice == 0:
-            self.btn_agg.setText("Aggiornamenti automatici attivi ✓")
-        else:
-            self.btn_agg.setText("Non è stato attivato: riprova"); self.btn_agg.setEnabled(True)
 
     def chiudi(self):
         self.close()
