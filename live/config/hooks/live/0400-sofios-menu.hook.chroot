@@ -42,7 +42,8 @@ rinomina 'vlc.desktop' 'Video' sofios-video
 rinomina 'thunderbird.desktop' 'Mail' sofios-mail
 rinomina 'org.mozilla.Thunderbird.desktop' 'Mail' sofios-mail
 rinomina 'org.kde.kfind.desktop' 'Cerca file' sofios-cerca
-rinomina 'org.kde.kup*.desktop' 'Backup' sofios-backup
+# Kup sostituito dal nostro Backup
+nascondi 'org.kde.kup*.desktop'
 rinomina 'org.kde.plasma-systemmonitor.desktop' 'Monitor di sistema' sofios-monitor
 
 nascondi 'org.kde.plasma-welcome.desktop'

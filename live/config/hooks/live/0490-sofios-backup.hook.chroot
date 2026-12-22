@@ -1,0 +1,5 @@
+#!/bin/sh
+# Backup nostro (al posto di Kup): il controllo ogni 10 minuti e i permessi dei programmi
+chmod 755 /usr/local/lib/sofios/backup-aiutante /usr/local/bin/sofios-backup /usr/local/bin/sofios-ripristina
+systemctl enable sofios-backup.timer
+exit 0

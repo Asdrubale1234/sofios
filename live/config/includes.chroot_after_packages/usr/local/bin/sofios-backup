@@ -1,0 +1,201 @@
+#!/usr/bin/python3
+# Backup (SofiOS): copie cifrate su disco o chiavetta USB. La copia la fa restic; il lavoro da amministratore sta in backup-aiutante.
+import datetime, os, shutil, subprocess, sys
+sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios"))
+from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtGui import QIcon, QTextDocument
+from PyQt6.QtPrintSupport import QPrinter, QPrintDialog
+from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QScrollArea, QFrame, QCheckBox, QRadioButton, QLineEdit,
+                             QDialog, QComboBox, QListWidget, QListWidgetItem, QFileDialog, QInputDialog)
+import tema_app
+import backup_motore as M
+from backup_ui import STILE, testo, bottone, scheda, Aiutante
+
+CASA = os.path.expanduser("~")
+
+def xdg(nome, predefinita):
+    try:
+        p = subprocess.run(["xdg-user-dir", nome], capture_output=True, text=True).stdout.strip()
+        if p and p != CASA: return p
+    except OSError: pass
+    return os.path.join(CASA, predefinita)
+
+def voci_pronte():
+    s = os.path.join(CASA, "SofiOS")
+    return [("Documenti", [xdg("DOCUMENTS", "Documenti")], True),
+            ("Foto", [xdg("PICTURES", "Immagini"), os.path.join(s, "Foto")], True),
+            ("Note e Cassaforte", [os.path.join(s, "Note"), os.path.join(s, "Password")], True),
+            ("Musica e video", [xdg("MUSIC", "Musica"), xdg("VIDEOS", "Video")], False),
+            ("Download", [xdg("DOWNLOAD", "Scaricati")], False)]
+
+def quando(secondi):
+    return datetime.datetime.fromtimestamp(secondi).strftime("%d/%m/%Y alle %H:%M") if secondi else "mai"
+
+class Finestra(QWidget):
+    def __init__(self):
+        super().__init__(); self.setObjectName("finestra"); self.setWindowTitle("Backup")
+        self.setStyleSheet(tema_app.adatta(STILE)); self.resize(480, 760)
+        self.aiutante = Aiutante(self)
+        fuori = QVBoxLayout(self); fuori.setContentsMargins(0, 0, 0, 0)
+        area = QScrollArea(); area.setWidgetResizable(True); area.setFrameShape(QFrame.Shape.NoFrame); fuori.addWidget(area)
+        dentro = QWidget(); dentro.setObjectName("finestra"); area.setWidget(dentro)
+        v = QVBoxLayout(dentro); v.setContentsMargins(22, 20, 22, 20); v.setSpacing(12)
+        v.addWidget(testo("Backup", "titolo"))
+        c = M.config()
+        primo_uso = not c["disco"]
+
+        self.disco_nome = testo("", "grande"); self.disco_stato = testo("", "piccolo"); self.disco_ultimo = testo("", "piccolo")
+        scheda(v, self.disco_nome, self.disco_stato, self.disco_ultimo,
+               bottone("Scegli il disco", self.scegli_disco, True), bottone("Stampa il foglio di recupero", self.foglio, True))
+
+        self.caselle = []
+        conosciute = set()
+        parti = [testo("Cosa salvo", "grande")]
+        for nome, percorsi, di_partenza in voci_pronte():
+            conosciute.update(percorsi)
+            parti.append(self.casella(nome, percorsi, di_partenza if primo_uso else any(p in c["cartelle"] for p in percorsi)))
+        self.mie = QVBoxLayout(); contenitore = QWidget(); contenitore.setLayout(self.mie); self.mie.setContentsMargins(0, 0, 0, 0)
+        for p in c["cartelle"]:
+            if p not in conosciute: self.mie.addWidget(self.casella("La mia cartella: " + os.path.basename(p), [p], True))
+        parti += [contenitore, bottone("+ Aggiungi una cartella", self.aggiungi_cartella, True)]
+        self.tutto = QCheckBox("Tutto il computer (per ripristinarlo)"); self.tutto.setChecked(c["tutto"]); parti.append(self.tutto)
+        scheda(v, *parti)
+
+        self.frequenze = {}
+        parti = [testo("Backup da solo", "grande")]
+        for chiave, nome in (("giorno", "Ogni giorno"), ("settimana", "Ogni settimana"), ("mai", "Mai, lo faccio io")):
+            r = QRadioButton(nome); r.setChecked(chiave == ("giorno" if primo_uso else c["frequenza"])); self.frequenze[chiave] = r; parti.append(r)
+        parti.append(testo("Il disco deve restare collegato. Se non c'è, lo fa appena lo colleghi.", "piccolo"))
+        scheda(v, *parti)
+
+        self.messaggio = testo("", "avviso"); v.addWidget(self.messaggio)
+        self.adesso = bottone("Fai il backup adesso", self.backup); v.addWidget(self.adesso)
+        v.addWidget(bottone("Recupera un file o una cartella", self.recupera, True)); v.addStretch(1)
+
+        # le scelte si salvano quando cambiano
+        for r in self.frequenze.values(): r.toggled.connect(lambda si: si and self.salva())
+        self.tutto.toggled.connect(lambda _: self.salva())
+        self.orologio = QTimer(self); self.orologio.timeout.connect(self.aggiorna); self.orologio.start(5000); self.aggiorna()
+
+    def casella(self, nome, percorsi, accesa):
+        x = QCheckBox(nome); x.setChecked(accesa); x.toggled.connect(lambda _: self.salva()); self.caselle.append((x, percorsi)); return x
+
+    def scelte(self):
+        cartelle = [p for x, percorsi in self.caselle if x.isChecked() for p in percorsi]
+        frequenza = next(k for k, r in self.frequenze.items() if r.isChecked())
+        return {"azione": "imposta", "cartelle": cartelle, "tutto": self.tutto.isChecked(), "frequenza": frequenza}
+
+    def salva(self, poi=None):
+        if not M.config()["disco"]:
+            if poi: self.messaggio.setText("Scegli prima il disco del backup.")
+            return
+        self.aiutante.chiedi(self.scelte(), lambda _: poi() if poi else self.messaggio.setText("Scelta salvata."), self.messaggio.setText)
+
+    def aggiorna(self):
+        c = M.config()
+        try: presenti = {d["uuid"]: d for d in M.dischi()}
+        except Exception: presenti = {}
+        if not c["disco"]:
+            self.disco_nome.setText("Nessun disco scelto"); self.disco_stato.setText("Collega un disco o una chiavetta USB.")
+        else:
+            self.disco_nome.setText(c["nome_disco"] + " (USB)")
+            stato = "Collegato" if c["disco"] in presenti else "Non collegato"
+            montato = M.punto_di_montaggio(os.path.realpath("/dev/disk/by-uuid/" + c["disco"])) if c["disco"] in presenti else None
+            if montato: stato += " · %d GB liberi" % (shutil.disk_usage(montato).free // 10**9)
+            self.disco_stato.setText(stato)
+        s = M.leggi_json(M.STATO, {})
+        self.disco_ultimo.setText("Ultimo backup: " + quando(s.get("ultimo")) + (" (qualche file non letto)" if s.get("incompleto") else ""))
+
+    def scegli_disco(self):
+        dischi = M.dischi()
+        if not dischi: self.messaggio.setText("Non vedo dischi o chiavette USB."); return
+        nomi = ["%d. %s (%s)" % (i + 1, d["nome"], d["tipo"]) for i, d in enumerate(dischi)]
+        scelto, ok = QInputDialog.getItem(self, "Backup", "Su quale disco?", nomi, 0, False)
+        if not ok: return
+        d = dischi[nomi.index(scelto)]
+        pw, ok = QInputDialog.getText(self, "Backup", "Password del backup (almeno 8 caratteri).\nSe la perdi non recuperi niente.", QLineEdit.EchoMode.Password)
+        if not ok: return
+        di_nuovo, ok = QInputDialog.getText(self, "Backup", "Scrivila di nuovo", QLineEdit.EchoMode.Password)
+        if not ok: return
+        if pw != di_nuovo: self.messaggio.setText("Le due password non coincidono."); return
+        self.messaggio.setText("Preparo il disco…")
+        def poi(_): self.aggiorna(); self.salva(lambda: self.messaggio.setText("Disco pronto. Stampa il foglio di recupero."))
+        self.aiutante.chiedi({"azione": "prepara", "disco": d["uuid"], "nome": d["nome"], "password": pw}, poi, self.messaggio.setText)
+
+    def foglio(self):
+        stampante = QPrinter()
+        if QPrintDialog(stampante, self).exec() != QDialog.DialogCode.Accepted: return
+        d = QTextDocument()
+        d.setHtml("<h1>SofiOS · Foglio di recupero del backup</h1><h3>Password del backup (scrivila a mano)</h3>"
+                  "<p style='margin-top:28px'>______________________________________________</p>"
+                  "<h3>Come si ripristina il computer</h3><p>Avvia dalla chiavetta SofiOS, apri «Ripristina il computer», "
+                  "collega il disco del backup e segui i passaggi.</p><h3>Attenzione</h3><p>Chi ha questo foglio e il disco può leggere tutto. "
+                  "Conservalo in un posto chiuso.</p>")
+        d.print(stampante)
+
+    def aggiungi_cartella(self):
+        p = QFileDialog.getExistingDirectory(self, "Scegli la cartella", CASA)
+        if not p or any(p in percorsi and x.isChecked() for x, percorsi in self.caselle): return
+        self.mie.addWidget(self.casella("La mia cartella: " + os.path.basename(p), [p], True)); self.salva()
+
+    def backup(self):
+        def parti():
+            self.adesso.setEnabled(False); self.messaggio.setText("Backup in corso… non scollegare il disco.")
+            def fatto(e):
+                self.adesso.setEnabled(True); self.aggiorna()
+                self.messaggio.setText("Backup fatto, ma qualche file non si è potuto leggere." if e and e.get("incompleto") else "Backup fatto.")
+            def errore(t): self.adesso.setEnabled(True); self.messaggio.setText(t)
+            self.aiutante.chiedi({"azione": "esegui"}, fatto, errore)
+        self.salva(parti)
+
+    def recupera(self):
+        if not M.config()["disco"]: self.messaggio.setText("Scegli prima il disco del backup."); return
+        Recupera(self).exec()
+
+class Recupera(QDialog):
+    def __init__(self, parent):
+        super().__init__(parent); self.setWindowTitle("Recupera"); self.setStyleSheet(tema_app.adatta(STILE)); self.resize(460, 520)
+        self.aiutante = Aiutante(self)
+        v = QVBoxLayout(self); v.setContentsMargins(20, 18, 20, 18); v.setSpacing(10)
+        v.addWidget(testo("Di quale giorno?", "grande")); self.copie = QComboBox(); v.addWidget(self.copie)
+        self.dove = testo("", "piccolo"); v.addWidget(self.dove)
+        self.elenco = QListWidget(); v.addWidget(self.elenco, 1)
+        self.messaggio = testo("Leggo le copie…", "avviso"); v.addWidget(self.messaggio)
+        v.addWidget(bottone("Indietro", self.indietro, True)); v.addWidget(bottone("Recupera quello scelto", self.recupera))
+        self.dati = []; self.cartella = CASA
+        self.copie.currentIndexChanged.connect(lambda _: self.apri(CASA))
+        self.elenco.itemDoubleClicked.connect(lambda i: i.data(Qt.ItemDataRole.UserRole)["cartella"] and self.apri(i.data(Qt.ItemDataRole.UserRole)["percorso"]))
+        self.aiutante.chiedi({"azione": "copie"}, self.mostra_copie, self.messaggio.setText)
+
+    def mostra_copie(self, dati):
+        self.dati = dati or []
+        self.messaggio.setText("" if self.dati else "Non c'è ancora nessuna copia.")
+        QTimer.singleShot(0, lambda: self.copie.addItems([c["quando"] + (" · tutto il computer" if c["tutto"] else "") for c in self.dati]))
+
+    def apri(self, cartella):
+        if self.copie.currentIndex() < 0 or self.aiutante.occupato(): return
+        copia = self.dati[self.copie.currentIndex()]["id"]
+        def fatto(voci):
+            self.cartella = cartella; self.dove.setText(cartella); self.elenco.clear(); self.messaggio.setText("Due clic per aprire una cartella.")
+            for n in voci:
+                i = QListWidgetItem(("📁  " if n["cartella"] else "📄  ") + n["nome"]); i.setData(Qt.ItemDataRole.UserRole, n); self.elenco.addItem(i)
+        self.aiutante.chiedi({"azione": "contenuto", "copia": copia, "cartella": cartella}, fatto, self.messaggio.setText)
+
+    def indietro(self):
+        if self.cartella != "/": self.apri(os.path.dirname(self.cartella))
+
+    def recupera(self):
+        i = self.elenco.currentItem()
+        if not i: self.messaggio.setText("Scegli prima un file o una cartella."); return
+        self.messaggio.setText("Recupero…")
+        self.aiutante.chiedi({"azione": "recupera", "copia": self.dati[self.copie.currentIndex()]["id"], "percorso": i.data(Qt.ItemDataRole.UserRole)["percorso"]},
+                             lambda p: self.messaggio.setText("Recuperato in: " + p), self.messaggio.setText)
+
+def main():
+    app = QApplication(sys.argv); app.setDesktopFileName("sofios-backup"); app.setWindowIcon(QIcon.fromTheme("sofios-backup"))
+    w = Finestra(); w.show()
+    prova = os.environ.get("SOFIOS_PROVA_FOTO")          # usata solo dalle prove: fotografa la finestra ed esce
+    if prova: QTimer.singleShot(1500, lambda: (w.resize(480, w.findChild(QScrollArea).widget().sizeHint().height()), app.processEvents(), w.grab().save(prova), app.quit()))
+    sys.exit(app.exec())
+
+main()

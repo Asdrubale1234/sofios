@@ -81,6 +81,10 @@ python3-qrcode
 python3-pil
 btrfs-progs
 snapper
+# --- Backup nostro ---
+restic
+gdisk
+parted
 systemd-zram-generator
 # --- SoStore: catalogo programmi, installazione, Android ---
 packagekit

@@ -1,0 +1,82 @@
+#!/usr/bin/python3
+# Ripristina il computer (SofiOS): si usa dalla chiavetta. Rimette su un disco un backup «Tutto il computer».
+import os, sys
+sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios"))
+from PyQt6.QtCore import QTimer
+from PyQt6.QtGui import QIcon
+from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QComboBox, QLineEdit, QMessageBox
+import tema_app
+import backup_motore as M
+import ripristino_sistema as R
+from backup_ui import STILE, testo, bottone, scheda, Aiutante
+
+class Finestra(QWidget):
+    def __init__(self):
+        super().__init__(); self.setObjectName("finestra"); self.setWindowTitle("Ripristina il computer")
+        self.setStyleSheet(tema_app.adatta(STILE)); self.setMinimumWidth(480)
+        self.aiutante = Aiutante(self); self.dischi = []; self.copie = []; self.bersagli = []
+        v = QVBoxLayout(self); v.setContentsMargins(22, 20, 22, 20); v.setSpacing(12)
+        v.addWidget(testo("Ripristina il computer", "titolo"))
+        v.addWidget(testo("Si usa dalla chiavetta SofiOS, anche se il computer non parte più.", "piccolo"))
+        self.scelta_disco = QComboBox(); self.scelta_archivio = QComboBox()
+        scheda(v, testo("1. Collega il disco del backup", "grande"), self.scelta_disco, self.scelta_archivio, bottone("Cerca il backup", self.cerca, True))
+        self.password = QLineEdit(); self.password.setEchoMode(QLineEdit.EchoMode.Password)
+        scheda(v, testo("2. Scrivi la password del backup", "grande"), self.password, bottone("Mostra le date", self.date, True))
+        self.scelta_copia = QComboBox(); scheda(v, testo("3. Scegli il momento", "grande"), self.scelta_copia)
+        self.scelta_bersaglio = QComboBox(); scheda(v, testo("4. Su quale disco", "grande"), self.scelta_bersaglio,
+                                                    testo("Quel disco verrà cancellato e riscritto.", "avviso"))
+        self.messaggio = testo("", "avviso"); v.addWidget(self.messaggio)
+        self.avvia = bottone("Ripristina tutto", self.ripristina); v.addWidget(self.avvia)
+        self.scelta_disco.currentIndexChanged.connect(lambda _: (self.scelta_archivio.clear(), self.scelta_copia.clear()))
+        self.rileggi()
+        if not os.path.isdir("/run/live") and not os.environ.get("SOFIOS_PROVA_FOTO"):
+            self.avvia.setEnabled(False); self.messaggio.setText("Per ripristinare tutto il computer avvialo dalla chiavetta SofiOS.")
+
+    def rileggi(self):
+        self.dischi = M.dischi(); self.scelta_disco.clear()
+        self.scelta_disco.addItems(["%s (%s)" % (d["nome"], d["tipo"]) for d in self.dischi])
+        self.bersagli = R.dischi_possibili(); self.scelta_bersaglio.clear()
+        self.scelta_bersaglio.addItems(["%s · %d GB (%s)" % (d["nome"], d["byte"] // 10**9, d["dev"]) for d in self.bersagli])
+        self.scelta_bersaglio.setCurrentIndex(-1)          # il disco da cancellare si sceglie sempre a mano
+
+    def disco(self):
+        i = self.scelta_disco.currentIndex(); return self.dischi[i]["uuid"] if i >= 0 else None
+
+    def cerca(self):
+        self.rileggi()
+        if not self.disco(): self.messaggio.setText("Non vedo il disco del backup."); return
+        def fatto(nomi):
+            self.scelta_archivio.clear(); self.scelta_archivio.addItems(nomi or [])
+            self.messaggio.setText("Trovato." if nomi else "Su questo disco non c'è un backup di SofiOS.")
+        self.aiutante.chiedi({"azione": "archivi", "disco": self.disco()}, fatto, self.messaggio.setText)
+
+    def richiesta(self, azione):
+        return {"azione": azione, "disco": self.disco(), "archivio": self.scelta_archivio.currentText(), "password": self.password.text()}
+
+    def date(self):
+        if not self.scelta_archivio.currentText() or not self.password.text(): self.messaggio.setText("Prima cerca il backup e scrivi la password."); return
+        def fatto(copie):
+            self.copie = [c for c in copie or [] if c["tutto"]]
+            self.scelta_copia.clear(); self.scelta_copia.addItems([c["quando"] for c in self.copie])
+            self.messaggio.setText("" if self.copie else "Non c'è nessuna copia di tutto il computer.")
+        self.aiutante.chiedi(self.richiesta("copie"), fatto, self.messaggio.setText)
+
+    def ripristina(self):
+        c, b = self.scelta_copia.currentIndex(), self.scelta_bersaglio.currentIndex()
+        if c < 0 or b < 0: self.messaggio.setText("Scegli il momento e il disco."); return
+        si = QMessageBox.question(self, "Ripristina", "Cancello tutto quello che c'è su «%s» e rimetto la copia del %s. Continuo?"
+                                  % (self.scelta_bersaglio.currentText(), self.copie[c]["quando"]))
+        if si != QMessageBox.StandardButton.Yes: return
+        self.avvia.setEnabled(False)
+        def fine(t): self.avvia.setEnabled(True); self.messaggio.setText(t)
+        self.aiutante.chiedi(dict(self.richiesta("ripristina"), copia=self.copie[c]["id"], bersaglio=self.bersagli[b]["dev"]),
+                             lambda _: fine("Fatto. Spegni, togli la chiavetta e riaccendi."), fine, self.messaggio.setText)
+
+def main():
+    app = QApplication(sys.argv); app.setDesktopFileName("sofios-ripristina"); app.setWindowIcon(QIcon.fromTheme("sofios-backup"))
+    w = Finestra(); w.show()
+    prova = os.environ.get("SOFIOS_PROVA_FOTO")
+    if prova: QTimer.singleShot(1500, lambda: (w.adjustSize(), app.processEvents(), w.grab().save(prova), app.quit()))
+    sys.exit(app.exec())
+
+main()

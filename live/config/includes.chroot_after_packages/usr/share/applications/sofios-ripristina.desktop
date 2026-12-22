@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Ripristina il computer
+Comment=Rimette il computer da un backup (dalla chiavetta)
+Exec=/usr/local/bin/sofios-ripristina
+Icon=sofios-backup
+Categories=Utility;System;

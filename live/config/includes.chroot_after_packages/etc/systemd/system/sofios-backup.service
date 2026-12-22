@@ -1,0 +1,8 @@
+[Unit]
+Description=Backup di SofiOS, se è ora e il disco c'è
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/sofios/backup-aiutante automatico
+Nice=10
+IOSchedulingClass=idle

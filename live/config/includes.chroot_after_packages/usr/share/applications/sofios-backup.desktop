@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Backup
+Comment=Copie di sicurezza e recupero
+Exec=/usr/local/bin/sofios-backup
+Icon=sofios-backup
+Categories=Utility;System;

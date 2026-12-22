@@ -1,0 +1,9 @@
+[Unit]
+Description=Controllo del backup di SofiOS
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=10min
+
+[Install]
+WantedBy=timers.target
