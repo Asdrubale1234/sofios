@@ -93,7 +93,7 @@ if PyQt6:
     pulito = g["pulisci"](sporco, "luca", "pc-casa")
     esito("errori ripuliti", not any(x in pulito for x in ("luca", "pc-casa", "mario", "192.168", "aa:bb", "fe80", "Rossi", "segreto")))
     esito("l'ora non si tocca", g["pulisci"]("12:30 kernel: errore", "luca", "pc") == "12:30 kernel: errore")
-    finto("journalctl", """echo '{"MESSAGE":"Errore audio per luca","SYSLOG_IDENTIFIER":"pipewire","__REALTIME_TIMESTAMP":"1766400000000000"}'""")
+    finto("journalctl", """echo '{"MESSAGE":"Errore audio: nessuna uscita trovata","SYSLOG_IDENTIFIER":"pipewire","__REALTIME_TIMESTAMP":"1766400000000000"}'""")
     w.metti_errori()
     esito("errori allegati e visibili", "pipewire: Errore audio" in w.errori.toPlainText() and "Ultimi errori" in w.corpo())
     if os.environ.get("FOTO"):
