@@ -8,7 +8,7 @@ from sofios_info import VERSIONE, kernel_pulito
 import risolvi
 from PyQt6.QtCore import Qt, QTimer, QUrl, pyqtSignal
 from PyQt6.QtGui import QIcon, QGuiApplication
-from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QPlainTextEdit, QFileDialog, QMessageBox, QListWidget, QGridLayout)
+from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QPlainTextEdit, QFileDialog, QMessageBox, QListWidget, QLineEdit)
 sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios")); import tema_app
 
 INDIRIZZO = "assistenza@sofilabs.it"
@@ -18,7 +18,7 @@ QWidget#finestra { background: #0b2740; }
 QLabel { color: #e6f1ff; font-size: 13px; }
 QLabel#titolo { color: #ffffff; font-size: 22px; font-weight: 700; }
 QLabel#nota { color: #8fb3d4; font-size: 12px; }
-QPlainTextEdit, QListWidget { background: #12365a; color: #e6f1ff; border: 1px solid #25507c; border-radius: 8px; padding: 6px; font-size: 13px; }
+QLineEdit, QPlainTextEdit, QListWidget { background: #12365a; color: #e6f1ff; border: 1px solid #25507c; border-radius: 8px; padding: 6px; font-size: 13px; }
 QPushButton { background: #ffd479; color: #0b2740; border: none; border-radius: 10px; padding: 8px 16px; font-size: 13px; font-weight: 700; }
 QPushButton:hover { background: #ffe19e; }
 QPushButton#secondario { background: #1e6fa8; color: #ffffff; font-weight: 600; }
@@ -66,11 +66,11 @@ class Finestra(QWidget):
         v = QVBoxLayout(self); v.setContentsMargins(26, 22, 26, 20); v.setSpacing(10)
         t = QLabel("Chiedi assistenza"); t.setObjectName("titolo")
         testa = QHBoxLayout(); testa.addWidget(t); testa.addStretch(); ic = QLabel(); ic.setPixmap(self.windowIcon().pixmap(48, 48)); testa.addWidget(ic); v.addLayout(testa)
-        v.addWidget(QLabel("Qualcosa non va? Prova a risolvere (funziona anche senza Internet):"))
-        g = QGridLayout(); v.addLayout(g); self.tasti = []
-        for i, (chiave, (nome, _)) in enumerate(risolvi.CONTROLLI.items()):
-            b = QPushButton(nome); b.setObjectName("secondario"); b.clicked.connect(lambda _=False, c=chiave: self.risolvi(c))
-            g.addWidget(b, 0, i); self.tasti.append(b)
+        v.addWidget(QLabel("Che problema hai? Scrivilo con parole tue."))
+        riga = QHBoxLayout(); self.domanda = QLineEdit(); self.domanda.setPlaceholderText("Per esempio: non sento niente")
+        cerca = QPushButton("Aiutami"); riga.addWidget(self.domanda, 1); riga.addWidget(cerca); v.addLayout(riga)
+        cerca.clicked.connect(self.cerca); self.domanda.returnPressed.connect(self.cerca)
+        self.proposte = QHBoxLayout(); v.addLayout(self.proposte); self.tasti = []
         self.esito = QLabel(); self.esito.setWordWrap(True); self.esito.hide(); v.addWidget(self.esito)
         self.azione = QPushButton(); self.azione.setObjectName("secondario"); self.azione.hide(); self.azione.clicked.connect(self.fai_azione)
         v.addWidget(self.azione, alignment=Qt.AlignmentFlag.AlignLeft); self.chiave_azione = ""; self.risolto.connect(self.mostra_esito)
@@ -90,7 +90,22 @@ class Finestra(QWidget):
         c = QPushButton("Chiudi"); c.setObjectName("secondario"); c.clicked.connect(self.close); r2.addWidget(c)
         self.invia = QPushButton("Prepara la mail"); self.invia.clicked.connect(self.prepara); r2.addWidget(self.invia); v.addLayout(r2)
 
+    def cerca(self):
+        if not self.domanda.text().strip() or not self.domanda.isEnabled(): return
+        for b in self.tasti: b.setParent(None); b.deleteLater()
+        self.tasti = []; self.azione.hide(); trovati = risolvi.capisci(self.domanda.text())
+        if not trovati:
+            self.esito.setText("Non ho capito. Prova con altre parole, oppure scrivi qui sotto all'assistenza."); self.esito.show(); return
+        for chiave in trovati[1:]:
+            b = QPushButton("Oppure: " + risolvi.PROBLEMI[chiave][0]); b.setObjectName("secondario")
+            b.clicked.connect(lambda _=False, c=chiave: self.risolvi(c)); self.proposte.addWidget(b); self.tasti.append(b)
+        self.risolvi(trovati[0])
+
     def risolvi(self, chiave):
+        titolo, _, guida = risolvi.PROBLEMI[chiave]
+        if chiave not in risolvi.CONTROLLI:
+            self.azione.hide(); self.esito.setText(titolo + "\n" + guida); self.esito.show(); return
+        self.domanda.setEnabled(False)
         for b in self.tasti: b.setEnabled(False)
         self.esito.setText("Controllo… può volerci mezzo minuto."); self.esito.show(); self.azione.hide()
         def lavora():
@@ -101,6 +116,7 @@ class Finestra(QWidget):
 
     def mostra_esito(self, r):
         a_posto, frasi, azione = r
+        self.domanda.setEnabled(True)
         for b in self.tasti: b.setEnabled(True)
         self.esito.setText(("✔ " if a_posto else "⚠ ") + "\n".join(frasi)); self.esito.show()
         self.chiave_azione = azione[1] if azione else ""

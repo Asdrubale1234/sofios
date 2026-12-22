@@ -67,14 +67,21 @@ esito("propone di svuotare il cestino", r[2] == ("Svuota il cestino", "cestino")
 R.svuota_cestino()
 esito("svuota il cestino", not os.listdir(T + "/dati/Trash/files"))
 
+frasi = {"non sento niente": "audio", "il pc è lentissimo!!": "lento", "nn va il wi-fi": "internet", "la stanpante non va": "stampante",
+         "mi si è bloccato tutto": "bloccato", "le scritte sono troppo piccole": "schermo", "ho dimenticato la pasword": "password",
+         "il computer non si accende": "avvio", "la chiavetta non si vede": "usb", "non si apre il file": "file", "scotta e fa rumore": "caldo"}
+sbagliate = {f: R.capisci(f) for f, c in frasi.items() if R.capisci(f)[:1] != [c]}
+esito("capisce le frasi scritte in modi diversi %s" % (sbagliate or ""), not sbagliate)
+esito("frase senza senso: non tira a indovinare", R.capisci("banana azzurra") == [])
+esito("ogni problema ha controllo o guida", all(c in R.CONTROLLI or R.PROBLEMI[c][2] for c in R.PROBLEMI))
+
 if os.environ.get("FOTO"):
     from PyQt6.QtWidgets import QApplication
     from PyQt6.QtGui import QFont
     app = QApplication([]); app.setFont(QFont("Noto Sans", 10))
     g = {"__name__": "f"}; exec(compile(open(B + "/bin/sofios-assistenza").read(), "a", "exec"), g)
-    os.remove(T + "/wifi")
     w = g["Finestra"](); w.show()
-    w.mostra_esito(R.internet(0))
+    w.domanda.setText("il pc è lentissimo e scotta"); w.cerca()
     for _ in range(5): app.processEvents()
     w.grab().save(os.environ["FOTO"] + "/assistenza.png")
 shutil.rmtree(T)

@@ -67,7 +67,10 @@ def _morbidi(stile):
     return re.sub(r"(border-radius\s*:\s*)(\d+)(px)", lambda m: "%s%d%s" % (m.group(1), round(int(m.group(2)) * 1.4), m.group(3)), stile)
 
 # scritte della finestra di stampa di Qt, dette in modo semplice (Luca, 22/12)
-SEMPLICI = {"Print to File (PDF)": "Salva in PDF", "Output &file:": "&Salva come:", "Local file": "Questo computer", "Write PDF file": "File PDF"}
+SEMPLICI = {"Print to File (PDF)": "Salva in PDF", "Output &file:": "&Salva come:", "Local file": "Questo computer", "Write PDF file": "File PDF",
+            "Pages": "Pagine", "Page &Set:": "&Quali pagine:", "Double Sided Printing": "Fronte e retro", "Off": "No",
+            "Long side binding": "Gira sul lato lungo", "Short side binding": "Gira sul lato corto",
+            "Pages &per sheet:": "Pagine per &foglio:", "Page &order:": "&Ordine delle pagine:", "Advanced": "Avanzate"}
 
 def italiano():
     """i tasti e le finestre gia' pronte di Qt (Annulla, Stampa...) in italiano"""
@@ -86,6 +89,23 @@ def italiano():
         app._semplici = Semplici(app); app.installTranslator(app._semplici)
     except Exception:
         pass
+
+def finestra_stampa(stampante, genitore, titolo):
+    """la finestra di stampa di Qt; con «Salva in PDF» il tasto dice «Salva» invece di «Stampa» (Luca, 22/12)"""
+    from PyQt6.QtCore import QTimer
+    from PyQt6.QtPrintSupport import QPrintDialog
+    from PyQt6.QtWidgets import QComboBox, QDialogButtonBox
+    italiano()
+    d = QPrintDialog(stampante, genitore); d.setWindowTitle(titolo)
+    elenco = d.findChild(QComboBox, "printers")
+    accetta = QDialogButtonBox.ButtonRole.AcceptRole
+    tasti = [b for box in d.findChildren(QDialogButtonBox) for b in box.buttons() if box.buttonRole(b) == accetta]
+    if elenco is not None and tasti:
+        ok = tasti[-1]
+        scrivi = lambda nome: ok.setText("Salva" if nome == SEMPLICI["Print to File (PDF)"] else "Stampa")
+        elenco.currentTextChanged.connect(scrivi)
+        QTimer.singleShot(0, lambda: scrivi(elenco.currentText()))     # l'elenco delle stampanti si riempie all'apertura
+    return d
 
 def adatta(stile):
     italiano()

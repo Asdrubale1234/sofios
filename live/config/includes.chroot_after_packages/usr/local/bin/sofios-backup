@@ -4,7 +4,7 @@ import datetime, os, shutil, subprocess, sys
 sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios"))
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QIcon, QTextDocument
-from PyQt6.QtPrintSupport import QPrinter, QPrintDialog
+from PyQt6.QtPrintSupport import QPrinter
 from PyQt6.QtWidgets import (QApplication, QWidget, QLabel, QVBoxLayout, QHBoxLayout, QScrollArea, QFrame, QCheckBox, QRadioButton, QLineEdit,
                              QDialog, QComboBox, QListWidget, QListWidgetItem, QFileDialog, QInputDialog, QProgressBar, QMessageBox, QPushButton)
 import tema_app
@@ -174,7 +174,7 @@ class Finestra(QWidget):
 
     def foglio(self):
         stampante = QPrinter()
-        if QPrintDialog(stampante, self).exec() != QDialog.DialogCode.Accepted: return
+        if tema_app.finestra_stampa(stampante, self, "Foglio per la password").exec() != QDialog.DialogCode.Accepted: return
         d = QTextDocument()
         d.setHtml("<h1>SofiOS · Foglio di recupero del backup</h1><h3>Password del backup (scrivila a mano)</h3>"
                   "<p style='margin-top:28px'>______________________________________________</p>"
