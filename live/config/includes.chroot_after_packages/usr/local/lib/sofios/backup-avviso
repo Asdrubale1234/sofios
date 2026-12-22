@@ -1,0 +1,21 @@
+#!/usr/bin/python3
+# Gira nella sessione dell'utente: se il backup automatico ha un problema manda una notifica, non piu' di una volta al giorno.
+import json, os, subprocess, sys, time
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import backup_motore as M
+
+def main():
+    c = M.config()
+    collegati = [c["disco"]] if c["disco"] and M.disco_collegato(c["disco"]) else []
+    t = M.avviso(collegati=collegati)
+    memoria = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "sofios", "backup-avviso.json")
+    if not t:
+        if os.path.exists(memoria): os.remove(memoria)      # risolto: il prossimo guasto si dice subito
+        return 0
+    prima = M.leggi_json(memoria, {})
+    if prima.get("testo") == t and time.time() - prima.get("quando", 0) < 24 * 3600: return 0
+    if subprocess.run(["notify-send", "-a", "Backup", "-i", "sofios-backup", "-u", "critical", "Backup", t]).returncode == 0:
+        M.scrivi_privato(memoria, json.dumps({"testo": t, "quando": time.time()}))
+    return 0
+
+sys.exit(main())

@@ -46,7 +46,8 @@ class Finestra(QWidget):
         primo_uso = not c["disco"]
 
         self.disco_nome = testo("", "grande"); self.disco_stato = testo("", "piccolo"); self.disco_ultimo = testo("", "piccolo")
-        scheda(v, self.disco_nome, self.disco_stato, self.disco_ultimo,
+        self.problema = testo("", "avviso"); self.problema.hide()
+        scheda(v, self.disco_nome, self.disco_stato, self.disco_ultimo, self.problema,
                bottone("Scegli il disco", self.scegli_disco, True), bottone("Stampa il foglio di recupero", self.foglio, True))
 
         self.caselle = []
@@ -106,6 +107,7 @@ class Finestra(QWidget):
             self.disco_stato.setText(stato)
         s = M.leggi_json(M.STATO, {})
         self.disco_ultimo.setText("Ultimo backup: " + quando(s.get("ultimo")) + (" (qualche file non letto)" if s.get("incompleto") else ""))
+        t = M.avviso(collegati=presenti); self.problema.setText(t); self.problema.setVisible(bool(t))
 
     def scegli_disco(self):
         dischi = M.dischi()

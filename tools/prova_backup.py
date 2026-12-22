@@ -36,6 +36,26 @@ esito("settimanale: dopo un giorno no, dopo 8 si'", not M.da_fare(time.time() + 
 M.imposta([doc, mia], False, "mai")
 esito("mai: non parte da solo", not M.da_fare(time.time() + 99 * 86400))
 
+# avvisi del backup automatico
+M.imposta([doc, mia], False, "giorno"); G = 86400
+esito("appena fatto il backup, nessun avviso", M.avviso() == "")
+M.esegui(); vero = M.esegui
+def guasto(): raise M.Errore("Il disco del backup è pieno.")
+M.esegui = guasto
+esito("il backup automatico fallisce", rifiutato(lambda: (M.segna_stato(ultimo=0), M.automatico())))
+esito("avviso col motivo", M.avviso() == "Backup non riuscito: il disco del backup è pieno.")
+M.segna_stato(ultimo=time.time())
+esito("dopo 7 giorni, disco staccato", M.avviso(time.time() + 7 * G + 60, []) == "Non fai un backup da 7 giorni. Collega il disco.")
+M.esegui = vero; M.esegui()
+esito("un backup riuscito toglie l'avviso", M.avviso() == "")
+M.imposta([doc, mia], False, "settimana")
+esito("settimanale: a 7 giorni ancora zitto, a 8 avvisa", M.avviso(time.time() + 7 * G + 60) == "" and "8 giorni" in M.avviso(time.time() + 8 * G + 60))
+M.imposta([doc, mia], False, "mai")
+esito("con «Mai» nessun avviso", M.avviso(time.time() + 30 * G) == "")
+M.segna_stato(ultimo=time.time() - 30 * G); M.imposta([doc, mia], False, "giorno")
+esito("da «Mai» a ogni giorno il conto riparte", M.avviso() == "")
+M.imposta([doc, mia], False, "mai")
+
 repo = M.archivio(T + "/disco"); k = "password-di-prova"
 copia = M.copie(repo, k)[0]["id"]
 esito("si vede cosa c'e' nella cartella", [v["nome"] for v in M.contenuto(repo, k, copia, mia)] == ["sotto"])

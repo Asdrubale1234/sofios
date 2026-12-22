@@ -9,6 +9,8 @@ STATO = os.path.join(ETC, "backup-stato.json")
 MONTA = "/run/sofios-backup"
 CARTELLA_DISCO = "SofiOS-Backup"
 FREQUENZE = {"giorno": 24 * 3600, "settimana": 7 * 24 * 3600, "mai": None}
+# dopo quanti giorni senza backup si avvisa: quello settimanale ha un giorno di margine
+GIORNI_AVVISO = {"giorno": 7, "settimana": 8}
 # mai nel backup: cose ricreate dal sistema, altri dischi, istantanee
 ESCLUSI = ["/proc/*", "/sys/*", "/dev/*", "/run/*", "/tmp/*", "/var/tmp/*", "/mnt/*", "/media/*", "/lost+found",
            "/.snapshots", "/home/.snapshots", "/boot/efi/*",     # l'avvio EFI lo rifa' il ripristino
@@ -86,11 +88,13 @@ def restic(repo, argomenti, chiave, controlla=True):
     if controlla and r.returncode != 0: raise Errore(spiega(r.stderr))
     return r
 
+OCCUPATO = "C'è già un backup in corso."
+
 def spiega(err):
     e = err.lower()
     if "wrong password" in e: return "Password del backup sbagliata."
     if "no space left" in e: return "Il disco del backup è pieno."
-    if "already locked" in e: return "C'è già un backup in corso."
+    if "already locked" in e: return OCCUPATO
     return "Il backup non è riuscito: " + (err.strip().splitlines() or ["errore sconosciuto"])[-1][:200]
 
 def prepara(disco, nome_disco, password):
@@ -114,8 +118,11 @@ def imposta(cartelle, tutto, frequenza):
         if not isinstance(p, str) or not os.path.isabs(p): raise Errore("Cartella non valida.")
         p = os.path.normpath(p)
         if p not in buone: buone.append(p)
-    c = config(); c.update(cartelle=buone, tutto=bool(tutto), frequenza=frequenza)
+    c = config(); prima = c["frequenza"]; c.update(cartelle=buone, tutto=bool(tutto), frequenza=frequenza)
     scrivi_privato(CONFIG, json.dumps(c), 0o644)
+    if frequenza != "mai":
+        if prima == "mai": segna_stato(da=time.time())
+        else: segna_inizio()
 
 def chiave_salvata():
     try:
@@ -147,7 +154,7 @@ def esegui():
         restic(repo, ["forget", "--group-by", "host,tags", "--keep-last", "3", "--keep-daily", "7", "--keep-weekly", "4",
                       "--keep-monthly", "6", "--prune"], chiave, controlla=False)
     esito = {"ultimo": time.time(), "incompleto": r.returncode == 3}
-    scrivi_privato(STATO, json.dumps(esito), 0o644)
+    segna_stato(errore="", **esito)
     return esito
 
 def da_fare(adesso=None):
@@ -158,10 +165,51 @@ def da_fare(adesso=None):
 
 def automatico():
     """chiamato ogni pochi minuti: se e' ora e il disco c'e', fa il backup"""
+    c = config()
+    if FREQUENZE.get(c["frequenza"]) and c["disco"]: segna_inizio()
     if not da_fare(): return False
-    if not os.environ.get("SOFIOS_BACKUP_PROVA_DISCO") and not os.path.exists(os.path.join("/dev/disk/by-uuid", config()["disco"])):
+    if not os.environ.get("SOFIOS_BACKUP_PROVA_DISCO") and not os.path.exists(os.path.join("/dev/disk/by-uuid", c["disco"])):
         return False
-    esegui(); return True
+    try:
+        esegui()
+    except Errore as e:
+        if str(e) != OCCUPATO: segna_errore(str(e))      # un backup fatto a mano nello stesso momento non e' un guasto
+        raise
+    except Exception as e:
+        segna_errore("Errore inatteso (%s)." % type(e).__name__)
+        raise
+    return True
+
+# ---------------- avvisi ----------------
+def segna_stato(**novita):
+    s = leggi_json(STATO, {}); s.update(novita)
+    scrivi_privato(STATO, json.dumps(s), 0o644)
+
+def segna_inizio():
+    """da quando si aspetta il primo backup da solo"""
+    if "da" not in leggi_json(STATO, {}): segna_stato(da=time.time())
+
+def segna_errore(testo):
+    segna_stato(errore=testo)
+
+def avviso(adesso=None, collegati=None):
+    """la frase da mostrare se il backup automatico ha un problema, altrimenti stringa vuota"""
+    c = config()
+    if not c["disco"] or not FREQUENZE.get(c["frequenza"]): return ""
+    s = leggi_json(STATO, {})
+    errore = s.get("errore", "")
+    partenza = max(s.get("ultimo", 0), s.get("da", 0))
+    giorni = int(((adesso or time.time()) - partenza) // 86400) if partenza else 0
+    motivo = errore.replace("Il backup non è riuscito: ", "")
+    if giorni >= GIORNI_AVVISO[c["frequenza"]]:
+        if collegati is not None and c["disco"] not in collegati: rimedio = "Collega il disco."
+        else: rimedio = motivo or "Apri Backup e riprova."
+        return "Non fai un backup da %d giorni. %s" % (giorni, rimedio)
+    if not errore: return ""
+    return "Backup non riuscito: " + motivo[:1].lower() + motivo[1:]
+
+def disco_collegato(uuid):
+    return os.path.exists(os.path.join("/dev/disk/by-uuid", os.path.basename(uuid)))
 
 # ---------------- recupero ----------------
 def copie(repo, chiave):

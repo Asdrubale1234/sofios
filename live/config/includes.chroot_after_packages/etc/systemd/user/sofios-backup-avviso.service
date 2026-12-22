@@ -1,0 +1,6 @@
+[Unit]
+Description=Avviso se il backup di SofiOS non riesce
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/sofios/backup-avviso

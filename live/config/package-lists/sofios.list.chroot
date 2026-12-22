@@ -86,6 +86,7 @@ btrfs-progs
 snapper
 # --- Backup nostro ---
 restic
+libnotify-bin
 gdisk
 parted
 systemd-zram-generator
