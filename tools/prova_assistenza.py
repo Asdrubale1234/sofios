@@ -75,10 +75,27 @@ esito("capisce le frasi scritte in modi diversi %s" % (sbagliate or ""), not sba
 esito("frase senza senso: non tira a indovinare", R.capisci("banana azzurra") == [])
 esito("ogni problema ha controllo o guida", all(c in R.CONTROLLI or R.PROBLEMI[c][2] for c in R.PROBLEMI))
 
+try: import PyQt6
+except ImportError: PyQt6 = None
+if PyQt6:
+    from PyQt6.QtWidgets import QApplication
+    app = QApplication([])
+    g = {"__name__": "f"}; exec(compile(open(B + "/bin/sofios-assistenza").read(), "a", "exec"), g)
+    w = g["Finestra"](); w.testo.setPlainText("La stampante fa righe nere"); w.close()
+    w = g["Finestra"](); w.show()
+    esito("il testo resta dopo la chiusura", w.testo.toPlainText() == "La stampante fa righe nere" and w.ripreso.isVisible())
+    esito("la bozza la legge solo chi l'ha scritta", os.stat(g["BOZZA"]).st_mode & 0o777 == 0o600)
+    if os.environ.get("FOTO"):
+        for _ in range(5): app.processEvents()
+        alto = w.testo.geometry().top() - 30; basso = w.ripreso.geometry().bottom() + 12
+        w.grab().copy(0, alto, w.width(), basso - alto).save(os.environ["FOTO"] + "/bozza.png")
+    w.testo.clear()
+    esito("testo cancellato: niente bozza", not os.path.exists(g["BOZZA"]))
+
 if os.environ.get("FOTO"):
     from PyQt6.QtWidgets import QApplication
     from PyQt6.QtGui import QFont
-    app = QApplication([]); app.setFont(QFont("Noto Sans", 10))
+    app = QApplication.instance() or QApplication([]); app.setFont(QFont("Noto Sans", 10))
     g = {"__name__": "f"}; exec(compile(open(B + "/bin/sofios-assistenza").read(), "a", "exec"), g)
     w = g["Finestra"](); w.show()
     w.domanda.setText("il pc è lentissimo e scotta"); w.cerca()
