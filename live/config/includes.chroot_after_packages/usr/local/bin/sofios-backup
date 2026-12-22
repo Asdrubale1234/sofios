@@ -174,7 +174,7 @@ class Finestra(QWidget):
 
     def foglio(self):
         stampante = QPrinter()
-        if tema_app.finestra_stampa(stampante, self, "Foglio per la password").exec() != QDialog.DialogCode.Accepted: return
+        if tema_app.finestra_stampa(stampante, self, "Foglio per la password", semplice=True).exec() != QDialog.DialogCode.Accepted: return
         d = QTextDocument()
         d.setHtml("<h1>SofiOS · Foglio di recupero del backup</h1><h3>Password del backup (scrivila a mano)</h3>"
                   "<p style='margin-top:28px'>______________________________________________</p>"

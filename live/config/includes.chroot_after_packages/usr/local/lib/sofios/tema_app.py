@@ -90,14 +90,19 @@ def italiano():
     except Exception:
         pass
 
-def finestra_stampa(stampante, genitore, titolo):
+def finestra_stampa(stampante, genitore, titolo, semplice=False):
     """la finestra di stampa di Qt; con «Salva in PDF» il tasto dice «Salva» invece di «Stampa» (Luca, 22/12)"""
     from PyQt6.QtCore import QTimer
     from PyQt6.QtPrintSupport import QPrintDialog
-    from PyQt6.QtWidgets import QComboBox, QDialogButtonBox
+    from PyQt6.QtWidgets import QComboBox, QDialogButtonBox, QPushButton
     italiano()
     d = QPrintDialog(stampante, genitore); d.setWindowTitle(titolo)
     elenco = d.findChild(QComboBox, "printers")
+    if semplice:                      # foglio di una pagina: niente «Opzioni» e «Proprietà» (Luca, 22/12)
+        def togli():
+            for b in d.findChildren(QPushButton):
+                if b.text().replace("&", "").startswith(("Opzioni", "Proprietà")): b.hide()
+        togli(); QTimer.singleShot(0, togli)          # Qt li rimette in mostra quando sceglie la stampante
     accetta = QDialogButtonBox.ButtonRole.AcceptRole
     tasti = [b for box in d.findChildren(QDialogButtonBox) for b in box.buttons() if box.buttonRole(b) == accetta]
     if elenco is not None and tasti:
