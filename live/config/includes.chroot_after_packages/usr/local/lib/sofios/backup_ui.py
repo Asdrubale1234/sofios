@@ -17,6 +17,8 @@ QFrame#scheda { background: #12365a; border-radius: 14px; }
 QPushButton { background: #ffd479; color: #0b2740; border: none; border-radius: 10px; padding: 11px 16px; font-size: 14px; font-weight: 700; }
 QPushButton#secondario { background: #1e6fa8; color: #ffffff; font-weight: 600; }
 QPushButton:disabled { background: #25507c; color: #8fb3d4; }
+QProgressBar { background: #12365a; border: 1px solid #1e4f7c; border-radius: 6px; min-height: 12px; max-height: 12px; }
+QProgressBar::chunk { background: #ffd479; border-radius: 5px; }
 """
 
 def testo(t, nome=""):
@@ -61,3 +63,6 @@ class Aiutante(QObject):
         diretto = os.geteuid() == 0 or "SOFIOS_BACKUP_AIUTANTE" in os.environ
         p.start(AIUTANTE if diretto else "pkexec", [] if diretto else [AIUTANTE])
         p.write((json.dumps(richiesta) + "\n").encode("utf-8"))
+
+    def ferma(self):
+        if self.p is not None: self.p.write(b"ferma\n")

@@ -6,7 +6,7 @@ from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QIcon, QTextDocument
 from PyQt6.QtPrintSupport import QPrinter, QPrintDialog
 from PyQt6.QtWidgets import (QApplication, QWidget, QLabel, QVBoxLayout, QHBoxLayout, QScrollArea, QFrame, QCheckBox, QRadioButton, QLineEdit,
-                             QDialog, QComboBox, QListWidget, QListWidgetItem, QFileDialog, QInputDialog)
+                             QDialog, QComboBox, QListWidget, QListWidgetItem, QFileDialog, QInputDialog, QProgressBar, QMessageBox, QPushButton)
 import tema_app
 import backup_motore as M
 from backup_ui import STILE, testo, bottone, scheda, Aiutante
@@ -28,6 +28,13 @@ def voci_pronte():
             ("Musica e video", [xdg("MUSIC", "Musica"), xdg("VIDEOS", "Video")], False),
             ("Download", [xdg("DOWNLOAD", "Scaricati")], False)]
 
+def resta_a_parole(secondi):
+    if secondi <= 0: return ""
+    if secondi < 60: return " · meno di un minuto"
+    minuti = round(secondi / 60)
+    if minuti < 60: return " · circa %d minut%s" % (minuti, "o" if minuti == 1 else "i")
+    return " · circa %d h %02d min" % divmod(minuti, 60)
+
 def quando(secondi):
     return datetime.datetime.fromtimestamp(secondi).strftime("%d/%m/%Y alle %H:%M") if secondi else "mai"
 
@@ -46,9 +53,12 @@ class Finestra(QWidget):
         primo_uso = not c["disco"]
 
         self.disco_nome = testo("", "grande"); self.disco_stato = testo("", "piccolo"); self.disco_ultimo = testo("", "piccolo")
+        self.controllo = testo("", "piccolo"); self.controllo.hide()
         self.problema = testo("", "avviso"); self.problema.hide()
-        scheda(v, self.disco_nome, self.disco_stato, self.disco_ultimo, self.problema,
-               bottone("Scegli il disco", self.scegli_disco, True), bottone("Stampa il foglio di recupero", self.foglio, True))
+        scheda(v, self.disco_nome, self.disco_stato, self.disco_ultimo, self.controllo, self.problema,
+               bottone("Scegli dove salvare la copia", self.scegli_disco, True),
+               testo("Scrivi la password sul foglio e conservalo: se la perdi, la copia non si apre più.", "piccolo"),
+               bottone("Stampa il foglio per la password", self.foglio, True))
 
         self.caselle = []
         conosciute = set()
@@ -70,7 +80,9 @@ class Finestra(QWidget):
         parti.append(testo("Il disco deve restare collegato. Se non c'è, lo fa appena lo colleghi.", "piccolo"))
         scheda(v, *parti)
 
+        self.barra = QProgressBar(); self.barra.setRange(0, 100); self.barra.setTextVisible(False); self.barra.hide(); v.addWidget(self.barra)
         self.messaggio = testo("", "avviso"); v.addWidget(self.messaggio)
+        self.stop = bottone("Ferma", self.ferma, True); self.stop.hide(); v.addWidget(self.stop)
         self.adesso = bottone("Fai il backup adesso", self.backup); v.addWidget(self.adesso)
         v.addWidget(bottone("Recupera un file o una cartella", self.recupera, True)); v.addStretch(1)
 
@@ -108,6 +120,7 @@ class Finestra(QWidget):
         s = M.leggi_json(M.STATO, {})
         self.disco_ultimo.setText("Ultimo backup: " + quando(s.get("ultimo")) + (" (qualche file non letto)" if s.get("incompleto") else ""))
         t = M.avviso(collegati=presenti); self.problema.setText(t); self.problema.setVisible(bool(t))
+        t = M.stato_controllo(); self.controllo.setText(t); self.controllo.setVisible(bool(t))
 
     def scegli_disco(self):
         dischi = M.dischi()
@@ -116,14 +129,40 @@ class Finestra(QWidget):
         scelto, ok = QInputDialog.getItem(self, "Backup", "Su quale disco?", nomi, 0, False)
         if not ok: return
         d = dischi[nomi.index(scelto)]
-        pw, ok = QInputDialog.getText(self, "Backup", "Password del backup (almeno 8 caratteri).\nSe la perdi non recuperi niente.", QLineEdit.EchoMode.Password)
+        self.messaggio.setText("Guardo cosa c'è sul disco…")
+        self.aiutante.chiedi({"azione": "archivi", "disco": d["uuid"]}, lambda nomi: QTimer.singleShot(0, lambda: self.di_chi(d, nomi or [])), self.messaggio.setText)
+
+    def chiedi_computer(self, nomi):
+        """(esistente, nuovo) oppure None se si annulla"""
+        if not nomi: return "", False
+        if len(nomi) == 1:
+            m = QMessageBox(self); m.setWindowTitle("Backup"); m.setText("Ho trovato le copie di «%s».\nÈ questo computer?" % nomi[0])
+            si = m.addButton("Sì", QMessageBox.ButtonRole.YesRole); no = m.addButton("No", QMessageBox.ButtonRole.NoRole)
+            m.addButton("Annulla", QMessageBox.ButtonRole.RejectRole); m.exec()
+            if m.clickedButton() is si: return nomi[0], False
+            return ("", True) if m.clickedButton() is no else None
+        altro = "Nessuno di questi: è un altro computer"
+        scelto, ok = QInputDialog.getItem(self, "Backup", "Ho trovato le copie di più computer.\nQual è questo?", nomi + [altro], 0, False)
+        if not ok: return None
+        return ("", True) if scelto == altro else (scelto, False)
+
+    def di_chi(self, d, nomi):
+        self.messaggio.setText("")
+        scelta = self.chiedi_computer(nomi)
+        if scelta is None: return
+        esistente, nuovo = scelta
+        domanda = "La password di quel backup" if esistente else "Password del backup (almeno 8 caratteri).\nSe la perdi non recuperi niente."
+        pw, ok = QInputDialog.getText(self, "Backup", domanda, QLineEdit.EchoMode.Password)
         if not ok: return
-        di_nuovo, ok = QInputDialog.getText(self, "Backup", "Scrivila di nuovo", QLineEdit.EchoMode.Password)
-        if not ok: return
-        if pw != di_nuovo: self.messaggio.setText("Le due password non coincidono."); return
+        if not esistente:
+            di_nuovo, ok = QInputDialog.getText(self, "Backup", "Scrivila di nuovo", QLineEdit.EchoMode.Password)
+            if not ok: return
+            if pw != di_nuovo: self.messaggio.setText("Le due password non coincidono."); return
         self.messaggio.setText("Preparo il disco…")
-        def poi(_): self.aggiorna(); self.salva(lambda: self.messaggio.setText("Disco pronto. Stampa il foglio di recupero."))
-        self.aiutante.chiedi({"azione": "prepara", "disco": d["uuid"], "nome": d["nome"], "password": pw}, poi, self.messaggio.setText)
+        pronto = "Disco pronto. Continuo dalle copie di prima." if esistente else "Disco pronto. Stampa il foglio per la password."
+        def poi(_): self.aggiorna(); self.salva(lambda: self.messaggio.setText(pronto))
+        self.aiutante.chiedi({"azione": "prepara", "disco": d["uuid"], "nome": d["nome"], "password": pw, "archivio": esistente, "nuovo": nuovo},
+                             poi, self.messaggio.setText)
 
     def foglio(self):
         stampante = QPrinter()
@@ -141,14 +180,26 @@ class Finestra(QWidget):
         if not p or any(p in percorsi and x.isChecked() for x, percorsi in self.caselle): return
         self.mie.addWidget(self.casella("La mia cartella: " + os.path.basename(p), [p], True)); self.salva()
 
+    def avanzamento(self, d):
+        if "testo" in d: self.barra.setRange(0, 0); self.messaggio.setText(d["testo"]); return
+        self.barra.setRange(0, 100); self.barra.setValue(d["percento"])
+        self.messaggio.setText("%d%%%s · non scollegare il disco" % (d["percento"], resta_a_parole(d["resta"])))
+
+    def ferma(self):
+        self.stop.setEnabled(False); self.messaggio.setText("Fermo il backup…"); self.aiutante.ferma()
+
+    def in_corso(self, si):
+        self.adesso.setEnabled(not si); self.barra.setRange(0, 0); self.barra.setVisible(si); self.stop.setEnabled(True); self.stop.setVisible(si)
+
     def backup(self):
         def parti():
-            self.adesso.setEnabled(False); self.messaggio.setText("Backup in corso… non scollegare il disco.")
+            self.in_corso(True); self.messaggio.setText("Preparo il backup… non scollegare il disco.")
             def fatto(e):
-                self.adesso.setEnabled(True); self.aggiorna()
-                self.messaggio.setText("Backup fatto, ma qualche file non si è potuto leggere." if e and e.get("incompleto") else "Backup fatto.")
-            def errore(t): self.adesso.setEnabled(True); self.messaggio.setText(t)
-            self.aiutante.chiedi({"azione": "esegui"}, fatto, errore)
+                self.in_corso(False); self.aggiorna()
+                t = "Backup fatto, ma qualche file non si è potuto leggere." if e and e.get("incompleto") else "Backup fatto."
+                self.messaggio.setText(t + ("\n" + e["nota"] if e and e.get("nota") else ""))
+            def errore(t): self.in_corso(False); self.aggiorna(); self.messaggio.setText(t)
+            self.aiutante.chiedi({"azione": "esegui"}, fatto, errore, self.avanzamento)
         self.salva(parti)
 
     def recupera(self):
@@ -157,42 +208,104 @@ class Finestra(QWidget):
 
 class Recupera(QDialog):
     def __init__(self, parent):
-        super().__init__(parent); self.setWindowTitle("Recupera"); self.setStyleSheet(tema_app.adatta(STILE)); self.resize(460, 520)
+        super().__init__(parent); self.setWindowTitle("Recupera"); self.setStyleSheet(tema_app.adatta(STILE)); self.resize(460, 620)
         self.aiutante = Aiutante(self)
         v = QVBoxLayout(self); v.setContentsMargins(20, 18, 20, 18); v.setSpacing(10)
+        self.computer = QComboBox(); self.computer.hide(); v.addWidget(self.computer)
+        riga = QHBoxLayout(); self.parola = QLineEdit(); self.parola.setPlaceholderText("Cerca un file")
+        riga.addWidget(self.parola, 1); riga.addWidget(bottone("Cerca", self.cerca, True)); v.addLayout(riga)
+        self.parola.returnPressed.connect(self.cerca)
         v.addWidget(testo("Di quale giorno?", "grande")); self.copie = QComboBox(); v.addWidget(self.copie)
         self.dove = testo("", "piccolo"); v.addWidget(self.dove)
         self.elenco = QListWidget(); v.addWidget(self.elenco, 1)
         self.messaggio = testo("Leggo le copie…", "avviso"); v.addWidget(self.messaggio)
         v.addWidget(bottone("Indietro", self.indietro, True)); v.addWidget(bottone("Recupera quello scelto", self.recupera))
-        self.dati = []; self.cartella = CASA
+        for b in self.findChildren(QPushButton): b.setAutoDefault(False)      # Invio nella casella cerca e basta
+        self.dati = []; self.cartella = CASA; self.cercando = False
+        self.chiave = ""; self.archivio = ""          # di un altro computer: nome e, se diversa, password
         self.copie.currentIndexChanged.connect(lambda _: self.apri(CASA))
-        self.elenco.itemDoubleClicked.connect(lambda i: i.data(Qt.ItemDataRole.UserRole)["cartella"] and self.apri(i.data(Qt.ItemDataRole.UserRole)["percorso"]))
-        self.aiutante.chiedi({"azione": "copie"}, self.mostra_copie, self.messaggio.setText)
+        self.elenco.itemDoubleClicked.connect(self.doppio)
+        self.computer.currentTextChanged.connect(self.cambia_computer)
+        self.aiutante.chiedi({"azione": "archivi", "disco": M.config()["disco"]},
+                             lambda n: QTimer.singleShot(0, lambda: self.mostra_computer(n or [])), self.messaggio.setText)
+
+    def mostra_computer(self, nomi):
+        mio = M.config()["archivio"] or M.nome_computer()
+        self.computer.blockSignals(True); self.computer.addItems(nomi)
+        if mio in nomi: self.computer.setCurrentText(mio)
+        self.computer.blockSignals(False); self.computer.setVisible(len(nomi) > 1)
+        self.leggi_copie()
+
+    def cambia_computer(self, nome):
+        if self.aiutante.occupato(): return
+        self.archivio = "" if nome == (M.config()["archivio"] or M.nome_computer()) else nome
+        self.chiave = ""; self.leggi_copie()
+
+    def chiedi(self, richiesta, fatto, errore=None):
+        r = dict(richiesta, archivio=self.archivio)
+        if self.chiave: r["password"] = self.chiave
+        self.computer.setEnabled(False)
+        def bene(d): self.computer.setEnabled(True); fatto(d)
+        def male(t): self.computer.setEnabled(True); (errore or self.messaggio.setText)(t)
+        self.aiutante.chiedi(r, bene, male)
+
+    def leggi_copie(self):
+        self.copie.blockSignals(True); self.copie.clear(); self.copie.blockSignals(False)
+        self.elenco.clear(); self.dove.setText(""); self.dati = []; self.messaggio.setText("Leggo le copie…")
+        def errore(t):
+            if "Password" in t and self.archivio: QTimer.singleShot(0, self.chiedi_password)
+            self.messaggio.setText(t)
+        self.chiedi({"azione": "copie"}, self.mostra_copie, errore)
+
+    def chiedi_password(self):
+        pw, ok = QInputDialog.getText(self, "Recupera", "La password del backup di «%s»" % self.archivio, QLineEdit.EchoMode.Password)
+        if ok and pw: self.chiave = pw; self.leggi_copie()
 
     def mostra_copie(self, dati):
         self.dati = dati or []
         self.messaggio.setText("" if self.dati else "Non c'è ancora nessuna copia.")
         QTimer.singleShot(0, lambda: self.copie.addItems([c["quando"] + (" · tutto il computer" if c["tutto"] else "") for c in self.dati]))
 
-    def apri(self, cartella):
+    def voce(self, scritta, dati):
+        i = QListWidgetItem(scritta); i.setData(Qt.ItemDataRole.UserRole, dati); self.elenco.addItem(i)
+
+    def apri(self, cartella, copia=None):
         if self.copie.currentIndex() < 0 or self.aiutante.occupato(): return
-        copia = self.dati[self.copie.currentIndex()]["id"]
+        copia = copia or self.dati[self.copie.currentIndex()]["id"]
         def fatto(voci):
-            self.cartella = cartella; self.dove.setText(cartella); self.elenco.clear(); self.messaggio.setText("Due clic per aprire una cartella.")
+            self.cercando = False; self.cartella = cartella; self.dove.setText(cartella); self.elenco.clear()
+            self.messaggio.setText("Due clic per aprire una cartella.")
+            for n in voci: self.voce(("📁  " if n["cartella"] else "📄  ") + n["nome"], dict(n, copia=copia))
+        self.chiedi({"azione": "contenuto", "copia": copia, "cartella": cartella}, fatto)
+
+    def cerca(self):
+        if self.aiutante.occupato() or not self.dati: return
+        self.messaggio.setText("Cerco…")
+        def fatto(voci):
+            self.cercando = True; self.elenco.clear(); self.dove.setText("Risultati in tutte le copie")
             for n in voci:
-                i = QListWidgetItem(("📁  " if n["cartella"] else "📄  ") + n["nome"]); i.setData(Qt.ItemDataRole.UserRole, n); self.elenco.addItem(i)
-        self.aiutante.chiedi({"azione": "contenuto", "copia": copia, "cartella": cartella}, fatto, self.messaggio.setText)
+                cosa = "📁  " if n["cartella"] else "📄  "
+                quando = "salvata il " + n["salvato"][:10] if n["cartella"] else "versione del " + n["modificato"]
+                self.voce("%s%s · %s\n      %s" % (cosa, os.path.basename(n["percorso"]), quando, os.path.dirname(n["percorso"])), n)
+            self.messaggio.setText("" if voci else "Non ho trovato niente.")
+        self.chiedi({"azione": "cerca", "parola": self.parola.text()}, fatto)
+
+    def doppio(self, i):
+        d = i.data(Qt.ItemDataRole.UserRole)
+        if d["cartella"]: self.apri(d["percorso"], d["copia"])
 
     def indietro(self):
-        if self.cartella != "/": self.apri(os.path.dirname(self.cartella))
+        if self.cercando: self.apri(CASA)
+        elif self.cartella != "/": self.apri(os.path.dirname(self.cartella))
 
     def recupera(self):
         i = self.elenco.currentItem()
         if not i: self.messaggio.setText("Scegli prima un file o una cartella."); return
+        if self.aiutante.occupato(): return
         self.messaggio.setText("Recupero…")
-        self.aiutante.chiedi({"azione": "recupera", "copia": self.dati[self.copie.currentIndex()]["id"], "percorso": i.data(Qt.ItemDataRole.UserRole)["percorso"]},
-                             lambda p: self.messaggio.setText("Recuperato in: " + p), self.messaggio.setText)
+        d = i.data(Qt.ItemDataRole.UserRole)
+        self.chiedi({"azione": "recupera", "copia": d["copia"], "percorso": d["percorso"]},
+                    lambda p: self.messaggio.setText("Recuperato in: " + p))
 
 def main():
     app = QApplication(sys.argv); app.setDesktopFileName("sofios-backup"); app.setWindowIcon(QIcon.fromTheme("sofios-backup"))

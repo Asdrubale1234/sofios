@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 # Parte di Backup che gira da amministratore (con pkexec, o dal timer). Riceve una richiesta JSON e risponde in JSON.
-import json, os, pwd, sys
+import json, os, pwd, sys, threading
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import backup_motore as M
 import ripristino_sistema as R
@@ -8,25 +8,48 @@ import ripristino_sistema as R
 def di_chi_chiama():
     return pwd.getpwuid(int(os.environ.get("PKEXEC_UID", os.getuid())))
 
+def ascolta_ferma():
+    """la finestra scrive «ferma» mentre il backup va: lei non puo' chiudere un processo da amministratore"""
+    ferma = threading.Event()
+    def leggi():
+        resto = b""
+        while True:
+            pezzo = os.read(0, 100)
+            if not pezzo: return
+            resto += pezzo
+            if b"ferma" in resto: ferma.set(); return
+    threading.Thread(target=leggi, daemon=True).start()
+    return ferma
+
+def richiesta():
+    riga = bytearray()
+    while True:
+        b = os.read(0, 1)
+        if not b or b == b"\n": return riga.decode("utf-8")
+        riga += b
+
+def passo(d):
+    print(json.dumps({"passo": d}), flush=True)
+
 def archivio_da(r):
     """(disco, cartella dell'archivio, password): dalla richiesta (ripristino) o dalla configurazione"""
     disco = r.get("disco") or M.config()["disco"]
     def cartella(radice):
-        nome = os.path.basename(r.get("archivio") or "")
-        return os.path.join(radice, M.CARTELLA_DISCO, nome) if nome else M.archivio(radice)
+        return M.archivio(radice, r.get("archivio") or "")
     return disco, cartella, r.get("password") or M.chiave_salvata()
 
 def fai(r):
     a = r.get("azione")
-    if a == "prepara": M.prepara(r["disco"], r["nome"], r["password"])
+    if a == "prepara": M.prepara(r["disco"], r["nome"], r["password"], r.get("archivio") or "", bool(r.get("nuovo")))
     elif a == "imposta": M.imposta(r["cartelle"], r["tutto"], r["frequenza"])
-    elif a == "esegui": return M.esegui()
-    elif a in ("copie", "contenuto", "recupera", "ripristina"):
+    elif a == "esegui": return M.esegui(passo, ascolta_ferma())
+    elif a in ("copie", "contenuto", "cerca", "recupera", "ripristina"):
         disco, cartella, chiave = archivio_da(r)
         with M.disco_aperto(disco) as radice:
             repo = cartella(radice)
             if a == "copie": return M.copie(repo, chiave)
             if a == "contenuto": return M.contenuto(repo, chiave, r["copia"], r["cartella"])
+            if a == "cerca": return M.cerca(repo, chiave, r["parola"])
             if a == "recupera":
                 u = di_chi_chiama()
                 base = os.path.join(u.pw_dir, "SofiOS", "File", "Recuperati")
@@ -37,11 +60,10 @@ def fai(r):
                 return risultato
             if not os.path.isdir("/run/live"): raise M.Errore("Il ripristino completo si fa solo dalla chiavetta SofiOS.")
             if r["bersaglio"] not in [d["dev"] for d in R.dischi_possibili()]: raise M.Errore("Quel disco è in uso o non c'è più.")
-            R.ripristina(repo, chiave, r["copia"], r["bersaglio"], passo=lambda t: print(json.dumps({"passo": t}), flush=True))
+            R.ripristina(repo, chiave, r["copia"], r["bersaglio"], passo=passo)
     elif a == "archivi":            # quali computer hanno un backup su questo disco
         with M.disco_aperto(r["disco"]) as radice:
-            base = os.path.join(radice, M.CARTELLA_DISCO)
-            return sorted(n for n in os.listdir(base) if os.path.isfile(os.path.join(base, n, "config"))) if os.path.isdir(base) else []
+            return M.archivi(radice)
     else: raise M.Errore("Richiesta non valida.")
 
 def main():
@@ -49,7 +71,7 @@ def main():
         try: M.automatico()
         except M.Errore as e: print(e, file=sys.stderr); return 1
         return 0
-    try: risposta = {"ok": True, "dati": fai(json.loads(sys.stdin.readline()))}
+    try: risposta = {"ok": True, "dati": fai(json.loads(richiesta()))}
     except M.Errore as e: risposta = {"ok": False, "errore": str(e)}
     except Exception as e: risposta = {"ok": False, "errore": "Errore inatteso (%s)." % type(e).__name__}
     print(json.dumps(risposta), flush=True)
