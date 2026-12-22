@@ -1,9 +1,11 @@
 #!/usr/bin/python3
 # Novità di SofiOS: dopo un aggiornamento, al primo accesso compare una sola volta una schermata con cosa c'è di nuovo.
+# Nel file: "data" (AAAA-MM-GG), "piccolo": true per una piccola correzione (solo un avviso, niente finestra),
+# e in una voce "dove": "…" se una cosa ha cambiato posto. Testi sempre chiari: li controlla tools/prova_novita.py.
 # Ogni aggiornamento porta il suo file /usr/share/sofios/novita/NUMERO.json (NUMERO = la versione dell'aggiornamento).
 # Uso:  sofios-novita              (si apre solo se ci sono novità non ancora viste)
-#       sofios-novita --sempre     (mostra l'ultima, anche se gia' vista: dal menu «Novità di SofiOS»)
-import os, sys, json, glob
+#       sofios-novita --sempre     (tutte le novita' passate con la data: dal menu «Novità di SofiOS»)
+import os, sys, json, glob, shutil, subprocess
 sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios"))
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QIcon, QPixmap
@@ -32,12 +34,35 @@ def carica(n):
     try: return json.load(open(os.path.join(DATI, "%d.json" % n), encoding="utf-8"))
     except (OSError, ValueError): return None
 
+def tutte():
+    """l'archivio: tutte le novita' che ci sono, dalla piu' nuova"""
+    numeri = sorted((int(os.path.basename(f)[:-5]) for f in glob.glob(os.path.join(DATI, "*.json")) if os.path.basename(f)[:-5].isdigit()), reverse=True)
+    return [c for c in (carica(n) for n in numeri) if c]
+
 def da_mostrare(corrente, vista, sempre=False):
-    """le novita' di tutte le versioni non ancora viste (se hai saltato degli aggiornamenti le vedi tutte), dalla piu' nuova"""
-    if sempre:
-        c = carica(corrente) or next((carica(n) for n in sorted((int(os.path.basename(f)[:-5]) for f in glob.glob(os.path.join(DATI, "*.json")) if os.path.basename(f)[:-5].isdigit()), reverse=True)), None)
-        return [c] if c else []
+    """le novita' di tutte le versioni non ancora viste (se hai saltato degli aggiornamenti le vedi tutte), dalla piu' nuova;
+    con sempre=True tutto l'archivio"""
+    if sempre: return tutte()
     return [c for c in (carica(n) for n in range(corrente, vista, -1)) if c]
+
+MESI = "gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre".split()
+
+def data_scritta(d):
+    try:
+        a, m, g = (int(x) for x in str(d).split("-"))
+        return "%d %s %d" % (g, MESI[m - 1], a) if 1 <= m <= 12 else ""
+    except ValueError: return ""
+
+def intestazione(blocco):
+    return data_scritta(blocco.get("data")) or "Versione %s" % blocco.get("versione", "")
+
+def avvisa(elenco):
+    """per le sole piccole correzioni: un avviso, senza finestra. True se e' partito"""
+    testo = "\n".join(v.get("titolo", "") for b in elenco for v in b.get("voci", []))
+    if not testo or not shutil.which("notify-send"): return False
+    try:
+        return subprocess.run(["notify-send", "-a", "Novità di SofiOS", "-i", LOGO, "SofiOS si è aggiornato", testo], timeout=15).returncode == 0
+    except (OSError, subprocess.TimeoutExpired): return False
 
 STILE = """
 QWidget#finestra { background: #0b2740; }
@@ -50,11 +75,12 @@ QLabel#sch_t { font-size: 15px; font-weight: 700; color: #ffd479; }
 QLabel#sch_x { font-size: 13px; color: #d4e6f8; }
 QPushButton#primario { background: #ffd479; color: #0b2740; border: none; border-radius: 10px; padding: 10px 26px; font-size: 14px; font-weight: 700; }
 QPushButton#primario:hover { background: #ffe19e; }
+QPushButton#secondario { background: #1e6fa8; color: #ffffff; border: none; border-radius: 10px; padding: 10px 18px; font-size: 13px; font-weight: 600; }
 QScrollArea { background: transparent; border: none; }
 """
 
 class Novita(QWidget):
-    def __init__(self, elenco, corrente):
+    def __init__(self, elenco, corrente, archivio=False):
         super().__init__()
         self.corrente = corrente
         self.setObjectName("finestra"); self.setWindowTitle("Novità di SofiOS"); self.setWindowIcon(QIcon(LOGO))
@@ -62,21 +88,29 @@ class Novita(QWidget):
         radice = QHBoxLayout(self); radice.setContentsMargins(28, 26, 28, 22); radice.setSpacing(24)
         sx = QVBoxLayout(); sx.addWidget(luma.etichetta(elenco[0].get("pose", "festa"), 220), alignment=Qt.AlignmentFlag.AlignTop); sx.addStretch(); radice.addLayout(sx)
         dx = QVBoxLayout(); dx.setSpacing(12)
-        t = QLabel(elenco[0].get("titolo", "Novità di SofiOS")); t.setObjectName("titolo"); dx.addWidget(t)
-        s = QLabel(elenco[0].get("sottotitolo", "Ecco cosa è cambiato.")); s.setObjectName("sotto"); s.setWordWrap(True); dx.addWidget(s)
+        t = QLabel("Tutte le novità" if archivio else elenco[0].get("titolo", "Novità di SofiOS")); t.setObjectName("titolo"); dx.addWidget(t)
+        s = QLabel("Dalla più nuova alla più vecchia." if archivio else elenco[0].get("sottotitolo", "Ecco cosa è cambiato.")); s.setObjectName("sotto"); s.setWordWrap(True); dx.addWidget(s)
         area = QScrollArea(); area.setWidgetResizable(True); cont = QWidget(); v = QVBoxLayout(cont); v.setContentsMargins(0, 0, 6, 0); v.setSpacing(10)
         for blocco in elenco:
-            if len(elenco) > 1:
-                e = QLabel("Versione %s" % blocco.get("versione", "")); e.setObjectName("versione"); v.addWidget(e)
+            e = QLabel(intestazione(blocco)); e.setObjectName("versione"); v.addWidget(e)
             for voce in blocco.get("voci", []):
                 f = QFrame(); f.setObjectName("scheda"); lf = QVBoxLayout(f); lf.setContentsMargins(16, 12, 16, 12); lf.setSpacing(4)
                 a = QLabel(voce.get("titolo", "")); a.setObjectName("sch_t"); a.setWordWrap(True)
                 b = QLabel(voce.get("testo", "")); b.setObjectName("sch_x"); b.setWordWrap(True)
-                lf.addWidget(a); lf.addWidget(b); v.addWidget(f)
+                lf.addWidget(a); lf.addWidget(b)
+                if voce.get("dove"):
+                    d = QLabel("Ora lo trovi in: " + voce["dove"]); d.setObjectName("sch_x"); d.setWordWrap(True); lf.addWidget(d)
+                v.addWidget(f)
         v.addStretch(); area.setWidget(cont); dx.addWidget(area, 1)
-        piede = QHBoxLayout(); piede.addStretch()
+        piede = QHBoxLayout()
+        if not archivio and len(tutte()) > len(elenco):
+            p = QPushButton("Novità passate"); p.setObjectName("secondario"); p.setCursor(Qt.CursorShape.PointingHandCursor); p.clicked.connect(self.passate); piede.addWidget(p)
+        piede.addStretch()
         ok = QPushButton("Ho capito"); ok.setObjectName("primario"); ok.setCursor(Qt.CursorShape.PointingHandCursor); ok.clicked.connect(self.chiudi); piede.addWidget(ok)
         dx.addLayout(piede); radice.addLayout(dx, 1)
+
+    def passate(self):
+        self.archivio = Novita(tutte(), self.corrente, archivio=True); self.archivio.show(); self.close()
 
     def chiudi(self):
         scrivi_vista(self.corrente); self.close()
@@ -94,8 +128,10 @@ def main():
     if not elenco:
         if not sempre: scrivi_vista(corrente)
         return 0
+    if not sempre and all(b.get("piccolo") is True for b in elenco) and avvisa(elenco):
+        scrivi_vista(corrente); return 0
     app = QApplication(sys.argv); app.setApplicationName("sofios-novita"); app.setDesktopFileName("sofios-novita")
-    w = Novita(elenco, corrente); w.show()
+    w = Novita(elenco, corrente, archivio=sempre); w.show()
     return app.exec()
 
 if __name__ == "__main__": sys.exit(main())
