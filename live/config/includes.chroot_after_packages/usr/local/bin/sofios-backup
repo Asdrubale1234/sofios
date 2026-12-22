@@ -35,6 +35,14 @@ def resta_a_parole(secondi):
     if minuti < 60: return " · circa %d minut%s" % (minuti, "o" if minuti == 1 else "i")
     return " · circa %d h %02d min" % divmod(minuti, 60)
 
+def data_ora(t):
+    """«2026-12-22 21:59» -> «22/12/2026 alle 21:59»"""
+    return "%s/%s/%s alle %s" % (t[8:10], t[5:7], t[:4], t[11:16]) if len(t) >= 16 else t
+
+def cartella_a_parole(p):
+    if p == CASA or p.startswith(CASA + os.sep): return "in " + (p[len(CASA) + 1:] or "Cartella personale")
+    return "in " + p
+
 def quando(secondi):
     return datetime.datetime.fromtimestamp(secondi).strftime("%d/%m/%Y alle %H:%M") if secondi else "mai"
 
@@ -264,7 +272,7 @@ class Recupera(QDialog):
     def mostra_copie(self, dati):
         self.dati = dati or []
         self.messaggio.setText("" if self.dati else "Non c'è ancora nessuna copia.")
-        QTimer.singleShot(0, lambda: self.copie.addItems([c["quando"] + (" · tutto il computer" if c["tutto"] else "") for c in self.dati]))
+        QTimer.singleShot(0, lambda: self.copie.addItems([data_ora(c["quando"]) + (" · tutto il computer" if c["tutto"] else "") for c in self.dati]))
 
     def voce(self, scritta, dati):
         i = QListWidgetItem(scritta); i.setData(Qt.ItemDataRole.UserRole, dati); self.elenco.addItem(i)
@@ -285,8 +293,8 @@ class Recupera(QDialog):
             self.cercando = True; self.elenco.clear(); self.dove.setText("Risultati in tutte le copie")
             for n in voci:
                 cosa = "📁  " if n["cartella"] else "📄  "
-                quando = "salvata il " + n["salvato"][:10] if n["cartella"] else "versione del " + n["modificato"]
-                self.voce("%s%s · %s\n      %s" % (cosa, os.path.basename(n["percorso"]), quando, os.path.dirname(n["percorso"])), n)
+                quando = "salvata il " + data_ora(n["salvato"]) if n["cartella"] else "versione del " + data_ora(n["modificato"])
+                self.voce("%s%s · %s\n      %s" % (cosa, os.path.basename(n["percorso"]), quando, cartella_a_parole(os.path.dirname(n["percorso"]))), n)
             self.messaggio.setText("" if voci else "Non ho trovato niente.")
         self.chiedi({"azione": "cerca", "parola": self.parola.text()}, fatto)
 
