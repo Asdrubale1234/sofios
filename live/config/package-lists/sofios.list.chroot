@@ -37,9 +37,6 @@ ufw
 bluez
 fprintd
 libpam-fprintd
-# --- Accessibilita: voce che legge lo schermo ---
-orca
-speech-dispatcher-espeak-ng
 cryptsetup
 # --- Tablet / touch ---
 iio-sensor-proxy
