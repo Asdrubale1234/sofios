@@ -1,10 +1,10 @@
 #!/usr/bin/python3
 # Benvenuto di SofiOS: la prima finestra che si vede. Testi e grafica sono nostri.
 import os, sys, subprocess
-from PyQt6.QtCore import Qt, QRectF, QProcess
+from PyQt6.QtCore import Qt, QRectF, QProcess, QTime
 from PyQt6.QtGui import QPixmap, QPainter, QIcon
 from PyQt6.QtWidgets import (QApplication, QWidget, QLabel, QPushButton, QVBoxLayout,
-                             QHBoxLayout, QFrame, QCheckBox)
+                             QHBoxLayout, QFrame, QCheckBox, QTimeEdit)
 sys.path.insert(0, "/usr/local/lib/sofios")
 from sofios_info import bottone_informazioni
 sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios")); import tema_app
@@ -57,6 +57,49 @@ def scheda(titolo, testo, bottone=None):
         h = QHBoxLayout(); h.addWidget(bottone); h.addStretch(); v.addLayout(h)
     return f
 
+def leggi_sera(chiave, predefinito):
+    try:
+        r = subprocess.run(["kreadconfig6", "--file", "kwinrc", "--group", "NightColor", "--key", chiave],
+                           capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        r = ""
+    return r or predefinito
+
+def salva_sera(dalle, alle):
+    """Luce notturna di KDE agli orari scelti, senza chiedere la posizione."""
+    for chiave, valore in (("Mode", "Times"), ("EveningBeginFixed", dalle.toString("HHmm")),
+                           ("MorningBeginFixed", alle.toString("HHmm")), ("Active", "true")):
+        try:
+            subprocess.run(["kwriteconfig6", "--notify", "--file", "kwinrc", "--group", "NightColor",
+                            "--key", chiave, valore], timeout=5)
+        except (OSError, subprocess.SubprocessError):
+            return
+
+class Sera(QFrame):
+    """La domanda sullo schermo piu' caldo la sera, con gli orari a scelta."""
+    def __init__(self):
+        super().__init__(); self.setObjectName("scheda")
+        attiva = leggi_sera("Active", "false") == "true" and leggi_sera("Mode", "") == "Times"
+        v = QVBoxLayout(self); v.setContentsMargins(16, 12, 16, 12); v.setSpacing(6)
+        t = QLabel("Schermo più caldo la sera"); t.setObjectName("sch_t"); v.addWidget(t)
+        h = QHBoxLayout(); h.setSpacing(8)
+        self.si = QCheckBox("Sì, attivalo"); h.addWidget(self.si); h.addSpacing(10)
+        self.ore = []
+        for testo, chiave, predefinito in (("dalle", "EveningBeginFixed", "2100"), ("alle", "MorningBeginFixed", "0700")):
+            e = QLabel(testo); e.setObjectName("sch_x"); h.addWidget(e)
+            q = QTimeEdit(QTime.fromString(leggi_sera(chiave, predefinito) if attiva else predefinito, "HHmm"))
+            q.setDisplayFormat("HH:mm"); h.addWidget(q); self.ore.append(q)
+        h.addStretch(); v.addLayout(h)
+        self.si.toggled.connect(self.abilita); self.si.setChecked(attiva); self.abilita(attiva)
+
+    def abilita(self, si):
+        for q in self.ore: q.setEnabled(si)
+
+    def salva(self):
+        dalle, alle = (q.time() for q in self.ore)
+        if self.si.isChecked() and dalle != alle:
+            salva_sera(dalle, alle)
+
 class Benvenuto(QWidget):
     def __init__(self):
         super().__init__()
@@ -64,7 +107,7 @@ class Benvenuto(QWidget):
         self.setWindowTitle("Benvenuto in SofiOS")
         self.setWindowIcon(QIcon(LOGO))
         self.setStyleSheet(tema_app.adatta(STILE))
-        self.resize(820, 600)
+        self.resize(820, 640)
 
         radice = QHBoxLayout(self); radice.setContentsMargins(28, 26, 28, 22); radice.setSpacing(26)
 
@@ -98,6 +141,7 @@ class Benvenuto(QWidget):
         dx.addWidget(scheda("Programmi",
             "Apri il menu (il logo in alto a sinistra) per trovare i programmi. "
             "Con «SoStore» puoi installarne altri."))
+        self.sera = Sera(); dx.addWidget(self.sera)
         dx.addStretch()
 
         piede = QHBoxLayout()
@@ -113,6 +157,7 @@ class Benvenuto(QWidget):
 
     def closeEvent(self, e):
         # chiusa con «Inizia» o con la X: non si mostra piu', a meno che la casella sia spuntata
+        self.sera.salva()
         if not self.ancora.isChecked():
             try:
                 os.makedirs(os.path.dirname(FLAG), exist_ok=True); open(FLAG, "w").close()
