@@ -1,0 +1,31 @@
+== Dispositivo
+modello: sdk_gphone64_x86_64
+Android: 14 (API 34)
+schermo: Physical size: 1080x2400
+Package com.google.android.apps.nexuslauncher new state: disabled-user
+== Installazione (SofiOS e un FINTO Fully, solo per la prova)
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+== Imposto SofiOS come schermata iniziale
+schermata iniziale scelta: it.sofilabs.sofios
+foto: A000-benvenuto-1.png
+tocco «Avanti» in 539 1890
+foto: A000b-benvenuto-2.png
+tocco «Avanti» in 539 1890
+foto: A000c-benvenuto-3.png
+tocco «Inizia» in 539 1890
+foto: A00-scelta-scuro-chiaro.png
+tocco «Scuro» in 333 1295
+foto: A01-scelta-assistenti.png
+tocco «Perplexity» in 540 1883
+foto: A02-assistente-scelto.png
+tocco «Continua» in 874 2085
+foto: T1-iniziale.png
+tocco «Luma» in 708 1684
+foto: T2-luma.png
+tocco «Note» in 409 2141
+foto: T3-note.png
+tocco «Impostazioni» in 148 2141
+foto: T4-impostazioni.png
