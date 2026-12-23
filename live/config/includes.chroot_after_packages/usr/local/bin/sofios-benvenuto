@@ -118,8 +118,11 @@ class Benvenuto(QWidget):
 
         dx = QVBoxLayout(); dx.setSpacing(12)
         testa = QHBoxLayout()
-        logo = QLabel(); logo.setPixmap(QPixmap(LOGO).scaled(44, 44, Qt.AspectRatioMode.KeepAspectRatio,
-                                                           Qt.TransformationMode.SmoothTransformation))
+        # sul chiaro il faro senza riquadro, con le onde; sullo scuro resta l'icona di sempre
+        onde = os.path.join(DATI, "logo-onde.png")
+        immagine, lato = (onde, 96) if tema_app._chiaro() and os.path.exists(onde) else (LOGO, 44)
+        logo = QLabel(); logo.setPixmap(QPixmap(immagine).scaled(lato, lato, Qt.AspectRatioMode.KeepAspectRatio,
+                                                                 Qt.TransformationMode.SmoothTransformation))
         testa.addWidget(logo); testa.addStretch()
         dx.addLayout(testa)
         t = QLabel("Benvenuto in SofiOS"); t.setObjectName("titolo"); dx.addWidget(t)
