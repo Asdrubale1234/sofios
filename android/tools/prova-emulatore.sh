@@ -200,8 +200,8 @@ foto C-tasto-home
 scrivi "== M. Migrazione: una nota della versione 0.1 deve finire nella Cartella SofiOS comune"
 adb shell "run-as $PKG sh -c 'mkdir -p files/Note; echo Nota-della-versione-0-1 > files/Note/nota-vecchia.txt'"
 # la copia si fa una volta sola: chiudo l'app e tolgo il segno «già fatta», come in un vero aggiornamento
-adb shell am force-stop $PKG; sleep 1
 adb shell "run-as $PKG sed -i '/migrato:/d' shared_prefs/sofios.xml"
+adb shell am force-stop $PKG; sleep 1
 adb shell input keyevent KEYCODE_HOME; sleep 4
 tocca_testo "Note"; sleep 3
 adb shell ls /sdcard/SofiOS/Note | grep -q nota-vecchia.txt && scrivi "migrazione: la nota vecchia è nella Cartella SofiOS (e l'originale è rimasto)" || scrivi "ATTENZIONE: la nota della versione 0.1 non è stata copiata"
@@ -214,11 +214,11 @@ scrivi "== N. Note: scrivo, seconda nota, chiudo e riapro, elimino"
 contenuto_note() { adb shell 'for f in /sdcard/SofiOS/Note/*.txt; do echo "$f: $(cat $f)"; done' 2>&1 | tr -d '\r' | tee -a "$LOG"; }
 tocca_testo "Note"; sleep 3
 foto N1-note-vuota
+# dove va la scrittura appena aperte le Note? (serve a capire se il campo è già pronto)
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null
+scrivi "elemento attivo all'apertura delle Note: $(adb shell cat /sdcard/ui.xml | grep -o '<node [^>]*focused="true"[^>]*>' | grep -oE '(class|text)="[^"]*"' | tr '\n' ' ')"
+tocca_testo "Scrivi qui la tua nota…"; sleep 4   # come farebbe una persona: tocco il foglio e scrivo
 adb shell input text "Spesa%sdel%ssabato"; sleep 2
-if ! adb shell 'cat /sdcard/SofiOS/Note/*.txt' 2>/dev/null | grep -q Spesa; then
-  scrivi "il testo non è arrivato al primo tentativo (tastiera ancora in apertura): riprovo"
-  sleep 5; adb shell input text "Spesa%sdel%ssabato"; sleep 2
-fi
 foto_subito N2-prima-nota
 scrivi "file sul tablet dopo la prima nota:"; contenuto_note
 tocca_testo "Nuova nota"; sleep 2
