@@ -50,3 +50,16 @@ NON provato: pagina «Luma» nelle Impostazioni (modulo QML mai visto in una ISO
 - Due volte ho svuotato un file scrivendo `open(p,"w").write(open(p).read())`: leggere PRIMA in una variabile.
 - La prova veloce (`foto.yml` con `patch=si`) copia i file nuovi su una ISO vecchia: può mostrare cose diverse dalla ISO vera.
 - Nano Banana non fa lo sfondo trasparente: chiedere verde #00FF00 e toglierlo con `tools/social.py` o `tools/pose_extra.py`.
+
+---
+
+# Parte Android (scritta dalla chat del tablet il 23/12/2026, riportata qui senza cambiarne il senso)
+
+1. **Obiettivo:** una sola app Android generica (Kotlin, nessuna libreria, nessun servizio sempre acceso) che fa da schermata iniziale e contiene le app SofiOS: Note, File, Cassaforte (formato KeePass uguale al PC), Impostazioni, Luma con casella comandi, assistenti online, Dispositivi. Stesso stile e nomi del PC. Tablet di prova: Teclast T40HD (Android 13, SofiOS come Home).
+2. **Finito:** l'ultima versione PROVATA è la 0.2 (commit ebb584a, 25/11, CI e simulatore OK): tema scuro/chiaro, sfondi, Luma (34 pose, 26% dello schermo, interruttore e comandi), icone Apple, Dock, primo avvio, Novità, Dispositivi (Syncthing), app facoltative degli assistenti. Commit del 21-22/12 che la chat non ricorda (letti solo nei titoli): icona con logo Sofi Labs (c64583d), «Benvenuto: meno scritte» (8106b66), versione 1.0 / versionCode 3 (2163fb6), Cassaforte: importazione CSV, cambio password principale, foglio di recupero, codici a 6 cifre, compilazione nelle app (959dc13), salvataggio password da altre app (7e0105b).
+3. **In corso:** ramo `android/schermata-iniziale` (ultimo commit 7e0105b, 22/12). Altro ramo: `materiali-sito-sofilabs` (4da4e96, 6/12: 8 schermate vere dell'ISO e COSA-C-E.md per il sito; non unito a main).
+4. **Decisioni di Luca:** internet solo verso 127.0.0.1 (Syncthing-Fork); app degli assistenti facoltative dal Play Store; tema chiaro anche sul tablet; mascotte Luma; sfondi con logo; stile Apple; Dock; niente su main senza permesso. Dai titoli dei commit: logo Sofi Labs per l'icona e meno scritte nel benvenuto (approvati il 21/12).
+5. **Aspetta da Luca:** prova dell'APK sul T40HD e suo ok. Non sa altro di nuovo dopo il 6/12.
+6. **Provato / non provato:** fino alla 0.2 tutto nel tablet simulato della CI. NON provato sul tablet vero: versioni dopo le prime (velocità, sincronizzazione vera con Syncthing-Fork e col PC, foto, nomi dei pacchetti Play Store degli assistenti). I due commit Cassaforte del 21-22/12 sono NON compilati e NON provati (lo dicono i loro messaggi). Ultimo APK: CI al commit c64583d (21/12, 20:45 UTC): dopo il 25/11 ma PRIMA di benvenuto ridotto, versione 1.0 e Cassaforte nuova. **«Manda al tablet» dal PC: non so; nel codice Android non c'è nulla che lo riceva (cercata la frase, nessun risultato).**
+7. **Non su GitHub:** tutto ciò che conosce è sul ramo. Su main (fermo al 23/11, 4e97a9b) non c'è niente del tablet. Non esiste una chiave per il Play Store (quella nel repository è di prova). Cosa sta solo sul Mac di Luca: non so.
+8. **Prossimo passo:** far partire la prova automatica sull'ultimo commit (compila la Cassaforte nuova, mai compilata) e correggere gli errori; poi APK nuovo e una lista breve da provare sul T40HD (benvenuto, Dock, Cassaforte, Dispositivi); poi decidere con Luca l'unione in main e il Play Store (chiave vera, scheda).
