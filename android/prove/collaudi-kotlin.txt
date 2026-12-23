@@ -19,22 +19,22 @@ Daemon will be stopped at the end of the build
 > Task :app:checkDebugAarMetadata
 > Task :app:mapDebugSourceSetPaths
 > Task :app:generateDebugResources
-> Task :app:mergeDebugResources
 > Task :app:packageDebugResources
+> Task :app:mergeDebugResources
 > Task :app:createDebugCompatibleScreenManifests
 > Task :app:extractDeepLinksDebug
 > Task :app:parseDebugLocalResources
 > Task :app:processDebugMainManifest
 > Task :app:processDebugManifest
-> Task :app:processDebugManifestForPackage
-> Task :app:javaPreCompileDebug
 > Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:processDebugManifestForPackage
 > Task :app:javaPreCompileDebugUnitTest
+> Task :app:javaPreCompileDebug
 > Task :finto-fully:checkKotlinGradlePluginConfigurationErrors
 > Task :finto-fully:preBuild UP-TO-DATE
 > Task :finto-fully:preDebugBuild UP-TO-DATE
-> Task :finto-fully:checkDebugAarMetadata
 > Task :finto-fully:generateDebugResValues
+> Task :finto-fully:checkDebugAarMetadata
 > Task :finto-fully:mapDebugSourceSetPaths
 > Task :finto-fully:generateDebugResources
 > Task :finto-fully:mergeDebugResources
@@ -44,16 +44,16 @@ Daemon will be stopped at the end of the build
 > Task :finto-fully:parseDebugLocalResources
 > Task :finto-fully:processDebugMainManifest
 > Task :finto-fully:processDebugManifest
+> Task :finto-fully:processDebugManifestForPackage
 > Task :finto-fully:preDebugUnitTestBuild UP-TO-DATE
 > Task :finto-fully:javaPreCompileDebug
 > Task :finto-fully:javaPreCompileDebugUnitTest
-> Task :finto-fully:processDebugManifestForPackage
 > Task :app:processDebugResources
 > Task :finto-fully:processDebugResources
 > Task :finto-fully:compileDebugKotlin
 > Task :finto-fully:compileDebugJavaWithJavac NO-SOURCE
-> Task :finto-fully:bundleDebugClassesToRuntimeJar
 > Task :finto-fully:bundleDebugClassesToCompileJar
+> Task :finto-fully:bundleDebugClassesToRuntimeJar
 > Task :finto-fully:processDebugJavaRes
 > Task :finto-fully:compileDebugUnitTestKotlin NO-SOURCE
 > Task :finto-fully:compileDebugUnitTestJavaWithJavac NO-SOURCE
@@ -71,13 +71,13 @@ w: file:///home/runner/work/sofios/sofios/android/app/src/main/java/it/sofilabs/
 
 > Task :app:compileDebugJavaWithJavac NO-SOURCE
 > Task :app:processDebugJavaRes
-> Task :app:bundleDebugClassesToCompileJar
 > Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
 > Task :app:compileDebugUnitTestKotlin
 > Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
 > Task :app:processDebugUnitTestJavaRes
 > Task :app:testDebugUnitTest
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798028134259.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798030378924.json
 
 BUILD SUCCESSFUL in 2m 3s
 43 actionable tasks: 43 executed
