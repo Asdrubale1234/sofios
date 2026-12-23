@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Non disturbare
+Comment=Scegli quando e chi può disturbarti
+Exec=sofios-nondisturbare
+Icon=notifications-disabled
+Categories=Settings;
+Keywords=notifiche;silenzio;full immersion;

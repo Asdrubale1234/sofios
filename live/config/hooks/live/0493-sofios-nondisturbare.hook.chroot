@@ -1,0 +1,5 @@
+#!/bin/sh
+# «Non disturbare»
+set -e
+chmod 755 /usr/local/bin/sofios-nondisturbare /usr/local/lib/sofios/disturbare-servizio
+systemctl --global enable sofios-nondisturbare.service

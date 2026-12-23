@@ -1,0 +1,12 @@
+[Unit]
+Description=SofiOS - Non disturbare
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/local/lib/sofios/disturbare-servizio
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=graphical-session.target

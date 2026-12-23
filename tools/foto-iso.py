@@ -147,6 +147,16 @@ try:
         for c in ("sudo mount -r /dev/disk/by-label/PATCH /mnt", "sudo sh /mnt/applica-patch.sh", "plasma-apply-desktoptheme sofios-scuro"):
             tasti("alt-f2"); time.sleep(3); scrivi(c); time.sleep(2); tasti("ret"); time.sleep(8)
         tasti("alt-f2"); time.sleep(3); scrivi("plasmashell --replace"); time.sleep(2); tasti("ret"); time.sleep(25); foto("dopo-patch")
+    if os.environ.get("IMPOSTAZIONI") == "disturbare":
+        def comando(c, attesa):
+            tasti("alt-f2"); time.sleep(3); scrivi(c); time.sleep(2); tasti("ret"); time.sleep(attesa)
+        for passo, attesa in (("prepara", 25), ("primo", 8), ("secondo", 9)):
+            comando(f"sh /mnt/prova.sh {passo} 2>&1 | sudo tee /dev/ttyS0", attesa); foto("disturbare-" + passo)
+        comando("sofios-nondisturbare", 12); foto("disturbare-finestra"); tasti("alt-f4"); time.sleep(3)
+        comando("sh /mnt/prova.sh spegni 2>&1 | sudo tee /dev/ttyS0", 20); foto("disturbare-spento")
+        for r in open(os.path.join(out, "seriale.txt"), errors="ignore"):
+            if "### dnd" in r or "disturbare" in r.lower(): L("seriale:", r.strip()[:300])
+        raise SystemExit(0)
     if os.environ.get("IMPOSTAZIONI") in ("si", "stampante"):     # solo le pagine delle Impostazioni, una per una
         def pagina(nome, comando, attesa=10):
             tasti("alt-f2"); time.sleep(3); scrivi(comando); time.sleep(2); tasti("ret"); time.sleep(attesa); foto(nome)

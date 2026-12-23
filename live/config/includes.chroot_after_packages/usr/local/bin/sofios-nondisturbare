@@ -1,0 +1,162 @@
+#!/usr/bin/python3
+# «Non disturbare» di SofiOS: quando attivarlo e chi può disturbare.
+import datetime as dt, glob, os, sys, configparser
+sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios"))
+from PyQt6.QtCore import QTime, QTimer
+from PyQt6.QtGui import QIcon
+from PyQt6.QtWidgets import (QApplication, QWidget, QLabel, QPushButton, QVBoxLayout, QHBoxLayout, QFrame,
+                             QCheckBox, QTimeEdit, QComboBox, QInputDialog, QScrollArea)
+import disturbare as D
+import tema_app
+
+STILE = """
+QWidget#finestra, QDialog, QScrollArea, QWidget#dentro { background: #0b2740; border: none; }
+QLabel { color: #e6f1ff; }
+QLabel#titolo { font-size: 24px; font-weight: 700; color: #ffffff; }
+QFrame#scheda { background: #12365a; border-radius: 14px; }
+QLabel#sch_t { font-size: 15px; font-weight: 700; color: #ffd479; }
+QLabel#sch_x { font-size: 13px; color: #d4e6f8; }
+QCheckBox { font-size: 14px; color: #d4e6f8; }
+QPushButton#primario { background: #ffd479; color: #0b2740; border: none; border-radius: 10px; padding: 10px 22px; font-size: 14px; font-weight: 700; }
+QPushButton#secondario { background: #1e6fa8; color: #ffffff; border: none; border-radius: 10px; padding: 7px 14px; font-size: 13px; font-weight: 600; }
+"""
+# le applicazioni proposte, se installate: (nomi del file .desktop, nome da mostrare)
+PROPOSTE = ((("org.sofilabs.agendalume", "agendalume", "sofios-agenda"), "Agenda (promemoria)"),
+            (("thunderbird", "org.sofilabs.postalume"), "Posta"), (("firefox-esr", "firefox"), "Browser"),
+            (("sofios-store",), "SoStore"))
+CARTELLE = ("/usr/share/applications", "/usr/local/share/applications", os.path.expanduser("~/.local/share/applications"))
+
+def installate():
+    """{id: nome} delle applicazioni con un'icona nel menu"""
+    r = {}
+    for cartella in CARTELLE:
+        for f in glob.glob(os.path.join(cartella, "*.desktop")):
+            p = configparser.ConfigParser(interpolation=None, strict=False)
+            try:
+                p.read(f, encoding="utf-8"); e = p["Desktop Entry"]
+            except (configparser.Error, KeyError, UnicodeDecodeError):
+                continue
+            if e.get("NoDisplay", "false") != "true":
+                r[os.path.basename(f)[:-8]] = e.get("Name[it]", e.get("Name", ""))
+    return r
+
+def etichetta(testo, nome="sch_x"):
+    l = QLabel(testo); l.setObjectName(nome); return l
+
+def bottone(testo, nome="secondario"):
+    b = QPushButton(testo); b.setObjectName(nome); return b
+
+def ora(testo):
+    q = QTimeEdit(QTime.fromString(testo, "HH:mm")); q.setDisplayFormat("HH:mm"); return q
+
+class Riga(QWidget):
+    """una persona o un'applicazione: sì/no, sempre o in un orario"""
+    def __init__(self, voce, titolo, finestra, togli=None):
+        super().__init__(); self.voce = voce
+        h = QHBoxLayout(self); h.setContentsMargins(0, 0, 0, 0); h.setSpacing(8)
+        self.si = QCheckBox(titolo); self.si.setChecked(bool(voce.get("si"))); h.addWidget(self.si); h.addStretch()
+        self.quando = QComboBox(); self.quando.addItems(["Sempre", "A orari"]); self.quando.setCurrentIndex(1 if voce.get("dalle") else 0)
+        h.addWidget(self.quando)
+        self.dalle = ora(voce.get("dalle") or "09:00"); self.alle = ora(voce.get("alle") or "18:00")
+        h.addWidget(self.dalle); h.addWidget(self.alle)
+        if togli:
+            x = bottone("Togli"); x.clicked.connect(togli); h.addWidget(x)
+        self.mostra()
+        def cambiato(*_):
+            voce["si"] = self.si.isChecked()
+            if self.quando.currentIndex():
+                voce["dalle"] = self.dalle.time().toString("HH:mm"); voce["alle"] = self.alle.time().toString("HH:mm")
+            else:
+                voce.pop("dalle", None); voce.pop("alle", None)
+            self.mostra(); finestra.salva()
+        self.si.toggled.connect(cambiato); self.quando.currentIndexChanged.connect(cambiato)
+        self.dalle.timeChanged.connect(cambiato); self.alle.timeChanged.connect(cambiato)
+
+    def mostra(self):
+        for q in (self.dalle, self.alle):
+            q.setVisible(self.quando.currentIndex() == 1)
+
+class Finestra(QWidget):
+    def __init__(self):
+        super().__init__(); self.setObjectName("finestra"); self.setWindowTitle("Non disturbare")
+        self.setWindowIcon(QIcon.fromTheme("notifications-disabled"))
+        self.setStyleSheet(tema_app.adatta(STILE)); self.resize(620, 700)
+        self.dati = D.leggi(); self.nomi = installate()
+        noti = {a["id"] for a in self.dati["applicazioni"]}
+        for ids, nome in PROPOSTE:
+            i = next((i for i in ids if i in self.nomi), None)
+            if i and i not in noti:
+                self.dati["applicazioni"].append({"id": i, "nome": nome, "si": False})
+        v = QVBoxLayout(self); v.setContentsMargins(24, 22, 24, 20); v.setSpacing(12)
+        h = QHBoxLayout(); h.addWidget(etichetta("Non disturbare", "titolo")); h.addStretch()
+        self.adesso = bottone("", "primario"); self.adesso.clicked.connect(self.cambia_adesso); h.addWidget(self.adesso); v.addLayout(h)
+        self.stato = etichetta(""); v.addWidget(self.stato)
+        area = QScrollArea(); area.setWidgetResizable(True); dentro = QWidget(); dentro.setObjectName("dentro"); area.setWidget(dentro); v.addWidget(area)
+        self.corpo = QVBoxLayout(dentro); self.corpo.setContentsMargins(0, 0, 0, 0); self.corpo.setSpacing(12)
+        self.disegna()
+        t = QTimer(self); t.timeout.connect(self.aggiorna); t.start(5000)
+
+    def scheda(self, titolo):
+        f = QFrame(); f.setObjectName("scheda"); c = QVBoxLayout(f); c.setContentsMargins(16, 12, 16, 12); c.setSpacing(8)
+        c.addWidget(etichetta(titolo, "sch_t")); self.corpo.addWidget(f); return c
+
+    def disegna(self):
+        while self.corpo.count():
+            w = self.corpo.takeAt(0).widget()
+            if w: w.hide(); w.deleteLater()
+        o = self.dati["orario"]
+        c = self.scheda("Si attiva da solo")
+        h = QHBoxLayout(); si = QCheckBox("Ogni giorno"); si.setChecked(o["si"]); h.addWidget(si)
+        d, a = ora(o["dalle"]), ora(o["alle"])
+        for testo, q in (("dalle", d), ("alle", a)):
+            h.addWidget(etichetta(testo)); h.addWidget(q)
+        h.addStretch(); c.addLayout(h)
+        def cambiato(*_):
+            o.update(si=si.isChecked(), dalle=d.time().toString("HH:mm"), alle=a.time().toString("HH:mm")); self.salva()
+        si.toggled.connect(cambiato); d.timeChanged.connect(cambiato); a.timeChanged.connect(cambiato)
+        c = self.scheda("Persone che possono disturbare")
+        for voce in self.dati["persone"]:
+            c.addWidget(Riga(voce, voce["nome"], self, lambda _=False, v=voce: self.togli(v)))
+        h = QHBoxLayout(); b = bottone("Aggiungi persona…"); b.clicked.connect(self.aggiungi_persona); h.addWidget(b); h.addStretch(); c.addLayout(h)
+        c.addWidget(etichetta("Si riconosce dal nome scritto nell'avviso."))
+        c = self.scheda("Applicazioni che possono disturbare")
+        for voce in self.dati["applicazioni"]:
+            c.addWidget(Riga(voce, voce["nome"], self))
+        h = QHBoxLayout(); b = bottone("Aggiungi applicazione…"); b.clicked.connect(self.aggiungi_app); h.addWidget(b); h.addStretch(); c.addLayout(h)
+        self.corpo.addStretch(); self.aggiorna()
+
+    def aggiorna(self):
+        acceso = D.attivo(self.dati, dt.datetime.now())
+        self.adesso.setText("Disattiva" if self.dati["adesso"] else "Attiva adesso")
+        self.stato.setText("Adesso è attivo." if acceso else "Adesso è spento.")
+
+    def salva(self):
+        D.salva(self.dati); self.aggiorna()
+
+    def cambia_adesso(self):
+        self.dati["adesso"] = not self.dati["adesso"]; self.salva()
+
+    def aggiungi_persona(self):
+        nome, ok = QInputDialog.getText(self, "Aggiungi persona", "Nome, come compare negli avvisi:")
+        if ok and nome.strip():
+            self.dati["persone"].append({"nome": nome.strip(), "si": True}); self.salva(); self.disegna()
+
+    def togli(self, voce):
+        self.dati["persone"].remove(voce); self.salva(); self.disegna()
+
+    def aggiungi_app(self):
+        gia = {a["id"] for a in self.dati["applicazioni"]}
+        scelte = {n: i for i, n in self.nomi.items() if i not in gia and n}
+        nome, ok = QInputDialog.getItem(self, "Aggiungi applicazione", "Applicazione:", sorted(scelte), 0, False)
+        if ok and nome in scelte:
+            self.dati["applicazioni"].append({"id": scelte[nome], "nome": nome, "si": True}); self.salva(); self.disegna()
+
+def main():
+    app = QApplication(sys.argv); app.setApplicationName("SofiOS"); app.setDesktopFileName("sofios-nondisturbare")
+    w = Finestra()
+    if os.environ.get("SOFIOS_FOTO"):
+        w.show(); app.processEvents(); w.grab().save(os.environ["SOFIOS_FOTO"]); return 0
+    w.show(); return app.exec()
+
+if __name__ == "__main__":
+    sys.exit(main())
