@@ -1,0 +1,7 @@
+#!/bin/sh
+# Servizi che non servono a un computer di casa (APPROVO di Luca, 23/12):
+# l'attesa della rete all'avvio, la ricerca doppia delle stampanti (CUPS le trova da sola), il server OpenVPN.
+# Le VPN delle impostazioni di rete (NetworkManager) non usano il servizio «openvpn».
+for s in NetworkManager-wait-online.service cups-browsed.service openvpn.service; do
+    systemctl disable "$s" 2>/dev/null || true
+done
