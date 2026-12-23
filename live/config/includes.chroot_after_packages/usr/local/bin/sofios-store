@@ -10,6 +10,7 @@ import dock as DOCK
 from sofios_info import bottone_informazioni
 import store_android as AND
 import store_coda as CODA
+import impostazioni_sync as IMPO
 import assistenti as ASS
 import store_windows as WIN
 from PyQt6.QtCore import Qt, QProcess, QSize, QTimer, QUrl
@@ -442,6 +443,10 @@ class SoStore(QWidget):
             else:
                 e = QLabel("Non hai ancora installato programmi da SoStore."); e.setObjectName("vuoto"); v.addWidget(e)
                 v.addWidget(luma.etichetta("apri"), alignment=Qt.AlignmentFlag.AlignHCenter)
+            altrove = [a for a in IMPO.programmi_altrove(leggi_miei()) if not installato(a["pacchetto"])]
+            if altrove:
+                s = QLabel("Sugli altri tuoi computer"); s.setObjectName("sezione"); v.addWidget(s)
+                self._griglia(v, altrove)
         v.addStretch()
 
     def esegui_ricerca(self):

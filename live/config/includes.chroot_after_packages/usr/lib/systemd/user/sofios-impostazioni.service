@@ -1,0 +1,7 @@
+[Unit]
+Description=Impostazioni uguali sui tuoi computer
+ConditionPathExists=%h/.config/sofios/sincronizza/config.xml
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/sofios-impostazioni

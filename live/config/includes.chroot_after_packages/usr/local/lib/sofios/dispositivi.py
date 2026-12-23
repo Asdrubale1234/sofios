@@ -10,7 +10,8 @@ INDIRIZZO = "127.0.0.1:" + PORTA
 NOME_FILE = os.path.expanduser("~/.config/sofios/dispositivo.json")
 CESTINO_GIORNI = "30"
 # gli identificatori delle cartelle devono essere uguali su tutti i dispositivi
-CARTELLE = (("sofios-note", "Note", "Note"), ("sofios-password", "Password", "Password"), ("sofios-foto", "Foto", "Foto"), ("sofios-file", "File", "File"))
+CARTELLE = (("sofios-note", "Note", "Note"), ("sofios-password", "Password", "Password"), ("sofios-foto", "Foto", "Foto"), ("sofios-file", "File", "File"),
+            ("sofios-impostazioni", "Impostazioni", "Impostazioni"))
 
 # le cartelle personali (Luca, 23/12: la sincronizzazione vale su tutto). (identificatore, nome, chiave XDG, nome se non scritto)
 PERSONALI = (("sofios-documenti", "Documenti", "DOCUMENTS", "Documenti"), ("sofios-immagini", "Immagini", "PICTURES", "Immagini"),

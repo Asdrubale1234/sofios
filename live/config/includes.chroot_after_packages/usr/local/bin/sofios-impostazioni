@@ -1,0 +1,12 @@
+#!/usr/bin/python3
+# Tiene uguali sui tuoi computer aspetto, grandezza delle scritte, Luma ed elenco dei programmi (parte da un timer).
+import json, os, sys
+sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios"))
+import impostazioni_sync as S, dispositivi as D
+
+S.allinea()
+try:
+    with open(os.path.expanduser("~/.local/share/sofios-store/miei.json"), encoding="utf-8") as f:
+        S.pubblica_programmi(json.load(f), D.nome_dispositivo())
+except (OSError, ValueError):
+    pass

@@ -14,7 +14,7 @@ VECCHIA_PASSWORD = os.path.expanduser("~/Password/cassaforte.kdbx")
 STIGNORE = "// SofiOS: i file temporanei di salvataggio e le copie delle versioni gia' risolte non si sincronizzano\n*.tmp\n.conflitti\n"
 
 def prepara():
-    for sotto, modo in (("Note", 0o755), ("Password", 0o700), ("Foto", 0o755), ("File", 0o755), (os.path.join("File", "Schermate"), 0o755)):
+    for sotto, modo in (("Note", 0o755), ("Password", 0o700), ("Foto", 0o755), ("File", 0o755), ("Impostazioni", 0o755), (os.path.join("File", "Schermate"), 0o755)):
         try: os.makedirs(os.path.join(BASE, sotto), mode=modo, exist_ok=True)
         except OSError: pass
     p = os.path.join(BASE, ".stignore")
