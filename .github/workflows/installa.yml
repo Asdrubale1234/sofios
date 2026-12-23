@@ -5,6 +5,12 @@ on:
       livello:
         description: base | android | windows | completo
         default: base
+      prova:
+        description: "Vuoto = controlli di sempre. torna = solo «Torna com'era prima»"
+        default: ""
+      disco_da:
+        description: "Numero di un'esecuzione gia' fatta: riusa il suo disco installato (salta l'installazione)"
+        default: ""
 permissions:
   contents: write
 jobs:
@@ -14,6 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Scarica l'ultima ISO
+        if: ${{ !inputs.disco_da }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -30,9 +37,28 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm || true
           mkdir -p out
-          python3 tools/installa-iso.py sofios.iso out/foto 55 "${{ inputs.livello }}"
+          if [ -z "${{ inputs.disco_da }}" ]; then python3 tools/installa-iso.py sofios.iso out/foto 55 "${{ inputs.livello }}"; fi
+      - name: Riusa il disco di un'esecuzione precedente
+        if: ${{ inputs.disco_da }}
+        uses: actions/download-artifact@v4
+        with: { name: disco-installato, path: /tmp/disco-salvato, run-id: "${{ inputs.disco_da }}", github-token: "${{ github.token }}" }
+      - name: Metti a posto il disco riusato
+        if: ${{ inputs.disco_da }}
+        run: cp /tmp/disco-salvato/disco.qcow2 /tmp/disco-salvato/OVMF_VARS.fd /tmp/
+      - name: Copia del disco appena installato
+        if: ${{ inputs.prova && !inputs.disco_da }}
+        run: mkdir -p /tmp/disco-salvato && cp /tmp/disco.qcow2 /tmp/OVMF_VARS.fd /tmp/disco-salvato/
+      - name: Salva il disco installato (per rifare solo la prova)
+        if: ${{ inputs.prova && !inputs.disco_da }}
+        uses: actions/upload-artifact@v4
+        with: { name: disco-installato, path: /tmp/disco-salvato, retention-days: 3 }
+      - name: Prova «Torna com'era prima»
+        if: ${{ inputs.prova == 'torna' }}
+        run: |
+          sudo tools/prova-torna-vm.sh out/torna | tee out/torna-esito.txt
+          exit ${PIPESTATUS[0]}
       - name: Guarda dentro il sistema installato
-        if: always()
+        if: ${{ always() && !inputs.prova }}
         run: |
           {
           qemu-img convert -O raw /tmp/disco.qcow2 /tmp/disco.raw
@@ -65,7 +91,7 @@ jobs:
           done
           } > out/dentro.txt 2>&1 || true
       - name: Aggiunta in seguito di Windows e Android (come da SoStore)
-        if: always()
+        if: ${{ always() && !inputs.prova }}
         run: |
           {
           M=/mnt/agg; sudo mkdir -p $M
@@ -85,13 +111,13 @@ jobs:
           sudo umount $M/boot/efi 2>/dev/null; sudo umount $M
           } > out/aggiunta.txt 2>&1 || true
       - name: Avvia il sistema installato
-        if: always()
+        if: ${{ always() && !inputs.prova }}
         run: |
           sudo umount /mnt/p* 2>/dev/null || true; sudo losetup -D || true
           mkdir -p out/avvio
           [ -f /tmp/disco.qcow2 ] && python3 tools/avvia-disco.py none out/avvio 10 || true
       - name: Salva
-        if: always()
+        if: ${{ always() && !inputs.prova }}
         env:
           TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
