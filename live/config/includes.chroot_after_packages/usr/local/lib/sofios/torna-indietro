@@ -1,0 +1,91 @@
+#!/usr/bin/python3
+# «Torna com'era prima»: rimette il sistema com'era prima dell'ultimo aggiornamento. Gira da amministratore (pkexec).
+# I file delle persone (/home) non si toccano. Il sistema di adesso resta da parte come @prima-del-ritorno.
+import glob, json, os, re, subprocess, sys, time
+
+PROVA = os.environ.get("SOFIOS_PROVA_BTRFS")          # solo per le prove: cartella finta al posto del disco
+DESCRIZIONE = "Prima di un aggiornamento"
+
+def di(ok, **altro):
+    print(json.dumps(dict(ok=ok, **altro)), flush=True)
+    return 0 if ok else 1
+
+def btrfs(*a):
+    if PROVA:
+        if a[1] == "snapshot":
+            import shutil
+            shutil.copytree(a[2], a[3], symlinks=True, ignore=shutil.ignore_patterns(".snapshots")); os.mkdir(a[3] + "/.snapshots")
+        elif a[1] == "delete":
+            import shutil
+            shutil.rmtree(a[2])
+        return
+    subprocess.run(["btrfs", *a], check=True, capture_output=True, timeout=300)
+
+def ultima(radice):
+    """(numero, data) dell'ultima istantanea fatta prima di un aggiornamento"""
+    trovate = []
+    for info in glob.glob(radice + "/.snapshots/*/info.xml"):
+        try:
+            testo = open(info, encoding="utf-8").read()
+        except OSError:
+            continue
+        numero = os.path.basename(os.path.dirname(info))
+        if DESCRIZIONE in testo and numero.isdigit() and os.path.isdir(os.path.dirname(info) + "/snapshot"):
+            data = re.search(r"<date>([^<]+)</date>", testo)
+            trovate.append((int(numero), data.group(1) if data else ""))
+    return max(trovate) if trovate else None
+
+def disco():
+    """monta la cima del disco btrfs; None se il sistema non e' installato come SofiOS (btrfs, sottovolume @)"""
+    if PROVA:
+        return PROVA
+    r = subprocess.run(["findmnt", "-no", "FSTYPE,SOURCE", "/"], capture_output=True, text=True, timeout=20).stdout.split()
+    if len(r) != 2 or r[0] != "btrfs" or not r[1].endswith("[/@]"):
+        return None
+    cima = "/run/sofios-disco"
+    os.makedirs(cima, exist_ok=True)
+    if not os.path.ismount(cima):
+        subprocess.run(["mount", "-o", "subvolid=5", r[1][:-4], cima], check=True, capture_output=True, timeout=60)
+    return cima
+
+def torna(cima):
+    attuale, nuovo = cima + "/@", cima + "/@nuovo"
+    scelta = ultima(attuale)
+    if not scelta:
+        return di(False, errore="Non c'è ancora una copia di prima di un aggiornamento.")
+    if os.path.exists(nuovo):
+        btrfs("subvolume", "delete", nuovo)
+    btrfs("subvolume", "snapshot", "%s/.snapshots/%d/snapshot" % (attuale, scelta[0]), nuovo)
+    vecchio = cima + "/@prima-del-ritorno-" + time.strftime("%Y%m%d-%H%M%S")
+    os.rename(attuale, vecchio)
+    try:
+        os.rename(nuovo, attuale)
+        # le copie restano con il sistema che parte: nella copia c'e' solo la cartella vuota
+        if os.path.isdir(attuale + "/.snapshots"):
+            os.rmdir(attuale + "/.snapshots")
+        os.rename(vecchio + "/.snapshots", attuale + "/.snapshots")
+    except OSError:
+        if os.path.exists(attuale):
+            os.rename(attuale, nuovo)
+        os.rename(vecchio, attuale)
+        raise
+    for altro in sorted(glob.glob(cima + "/@prima-del-ritorno-*")):   # si tiene solo l'ultimo
+        if altro != vecchio:
+            try: btrfs("subvolume", "delete", altro)
+            except (OSError, subprocess.SubprocessError): pass
+    return di(True, data=scelta[1])
+
+def main():
+    try:
+        cima = disco()
+        if not cima:
+            return di(False, errore="Su questo computer il disco non permette di tornare indietro.")
+        try:
+            return torna(cima)
+        finally:
+            if not PROVA:
+                subprocess.run(["umount", cima], capture_output=True, timeout=60)
+    except Exception as e:
+        return di(False, errore="Non riuscito, non è cambiato niente (%s)." % type(e).__name__)
+
+sys.exit(main())

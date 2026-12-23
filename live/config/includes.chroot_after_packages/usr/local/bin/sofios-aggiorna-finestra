@@ -6,11 +6,12 @@ from sofios_info import bottone_informazioni
 import json, subprocess, time
 from PyQt6.QtCore import Qt, QProcess
 from PyQt6.QtGui import QIcon, QPixmap
-from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QCheckBox, QProgressBar, QScrollArea, QFrame
+from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QCheckBox, QProgressBar, QScrollArea, QFrame, QMessageBox
 sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios")); import tema_app
 
 LOGO = os.environ.get("SOFIOS_LOGO", "/usr/share/sofios/logo.png")
 AIUTANTE = os.environ.get("SOFIOS_AGGIORNA_AIUTANTE", "/usr/local/lib/sofios/aggiorna-aiutante")
+INDIETRO = os.environ.get("SOFIOS_TORNA", "/usr/local/lib/sofios/torna-indietro")
 ELENCO = os.environ.get("SOFIOS_AGGIORNAMENTI", "/var/lib/sofios/aggiornamenti.json")
 SICUREZZA = os.environ.get("SOFIOS_SICUREZZA", "/usr/local/lib/sofios/sicurezza-auto")
 STILE = """
@@ -53,6 +54,7 @@ class Aggiorna(QWidget):
         self.barra = QProgressBar(); self.barra.setTextVisible(False); self.barra.hide(); v.addWidget(self.barra)
         self.sic = QCheckBox("Installa da solo gli aggiornamenti di sicurezza"); self.sic.setToolTip("Solo le correzioni di sicurezza, in silenzio. Prima di ognuna SofiOS salva una copia per poter tornare indietro.")
         self.sic.setChecked(self.sicurezza_attiva()); self.sic.toggled.connect(self.cambia_sicurezza); v.addWidget(self.sic)
+        self.indietro = QPushButton("Torna com'era prima…"); self.indietro.setObjectName("secondario"); self.indietro.clicked.connect(self.torna); v.addWidget(self.indietro)
         r = QHBoxLayout(); r.addWidget(bottone_informazioni(self, "Aggiorna SofiOS", "Aggiorna SofiOS, il sistema e i programmi. Le novità di SofiOS si installano solo se firmate da noi.")); r.addStretch()
         self.chiudi = QPushButton("Chiudi"); self.chiudi.setObjectName("secondario"); self.chiudi.clicked.connect(self.secondo); r.addWidget(self.chiudi)
         self.vai = QPushButton("Controlla aggiornamenti"); self.vai.clicked.connect(self.premuto); r.addWidget(self.vai)
@@ -76,6 +78,28 @@ class Aggiorna(QWidget):
         if not ok:   # annullato: la casella torna com'era
             self.sic.blockSignals(True); self.sic.setChecked(not acceso); self.sic.blockSignals(False)
 
+    # ---- torna com'era prima ----
+    def chiedi_conferma(self):
+        return QMessageBox.question(self, "Torna com'era prima",
+            "Il sistema e i programmi tornano com'erano prima dell'ultimo aggiornamento.\n\n"
+            "I tuoi file (documenti, foto, musica) non si toccano.\nPoi il computer va riavviato.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No) == QMessageBox.StandardButton.Yes
+
+    def torna(self):
+        if self.p is not None or not self.chiedi_conferma(): return
+        try:
+            diretto = os.geteuid() == 0 or "SOFIOS_TORNA" in os.environ
+            r = subprocess.run([INDIETRO] if diretto else ["pkexec", INDIETRO], capture_output=True, text=True, timeout=600)
+            d = json.loads(r.stdout.strip().splitlines()[-1])
+        except Exception:
+            d = {"ok": False, "errore": "Annullato: non è cambiato niente."}
+        self.area.hide()
+        if d.get("ok"):
+            self.stato.setText("Fatto. Per finire serve un riavvio."); self.riavvia = True
+            self.vai.setText("Riavvia ora"); self.chiudi.setText("Più tardi"); self.indietro.hide(); self.sic.setEnabled(False)
+        else:
+            self.stato.setText(d.get("errore") or "Non riuscito.")
+
     # ---- tasti ----
     def premuto(self):
         if self.riavvia: subprocess.run(["systemctl", "reboot"]); return
@@ -86,7 +110,7 @@ class Aggiorna(QWidget):
 
     def avvia(self, azione):
         if self.p is not None: return
-        self.vai.setEnabled(False); self.chiudi.setEnabled(False); self.area.hide(); self.chiudi.setVisible(azione != "installa"); self.resto = bytearray(); self.risposta = {}
+        self.vai.setEnabled(False); self.indietro.setEnabled(False); self.chiudi.setEnabled(False); self.area.hide(); self.chiudi.setVisible(azione != "installa"); self.resto = bytearray(); self.risposta = {}
         self.stato.setText("Controllo in corso…" if azione == "controlla" else "Comincio…")
         self.barra.setRange(0, 0); self.barra.show()
         p = self.p = QProcess(self)
@@ -114,7 +138,7 @@ class Aggiorna(QWidget):
     def fine(self, codice):
         if self.p is None: return
         self.leggi(); p, self.p = self.p, None; p.deleteLater()
-        self.barra.hide(); self.vai.setEnabled(True); self.chiudi.setEnabled(True); self.chiudi.setVisible(True)
+        self.barra.hide(); self.vai.setEnabled(True); self.indietro.setEnabled(True); self.chiudi.setEnabled(True); self.chiudi.setVisible(True)
         if not self.risposta.get("ok"):
             self.stato.setText(self.risposta.get("errore") or "Aggiornamento annullato."); self.vai.setText("Riprova"); return
         d = self.risposta["dati"]
