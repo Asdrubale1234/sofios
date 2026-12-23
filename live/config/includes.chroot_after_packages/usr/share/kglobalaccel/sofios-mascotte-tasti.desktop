@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Luma
+Exec=sofios-mascotte
+Icon=sofios-mascotte
+NoDisplay=true
+X-KDE-Shortcuts=Meta+Shift+L

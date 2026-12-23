@@ -4,6 +4,7 @@
 import os, sys, json, threading
 sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios"))
 import mascotte_comandi as C
+import luma_extra as X
 from PyQt6.QtCore import Qt, QProcess, QTimer, QUrl, pyqtSignal, QObject
 from PyQt6.QtGui import QIcon, QDesktopServices
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
@@ -65,6 +66,7 @@ class Finestra(QWidget):
         self.setObjectName("finestra"); self.setWindowTitle("Luma"); self.setWindowIcon(QIcon.fromTheme("sofios-mascotte"))
         self.resize(460, 520)
         self.in_attesa = None          # funzione da eseguire se l'utente conferma
+        self.precedente = None         # per «annulla»
         self.ponte = Ponte(); self.ponte.risultati.connect(self.mostra_file)
         v = QVBoxLayout(self); v.setContentsMargins(18, 16, 18, 16); v.setSpacing(10)
         testa = QHBoxLayout(); t = QLabel("Ciao, sono Luma.\nCosa vuoi fare?"); t.setObjectName("titolo"); testa.addWidget(t, 1)
@@ -136,8 +138,21 @@ class Finestra(QWidget):
         if "luma" in f and any(k in f for k in ("mostra", "attiva", "rimetti")): self.vedi.setChecked(True); return
         if any(k in f for k in ("novità", "novita", "cosa c'è di nuovo", "cosa c e di nuovo")):
             QProcess.startDetached("/usr/local/bin/sofios-novita", ["--sempre"]); self.sofi("festa", 3000); self.risposta.setText("Ti mostro le novità di SofiOS."); return
+        t = C.norm(frase)
+        if t in ("annulla", "torna come prima", "rimetti come prima", "annullalo"): self.annulla(); return
+        pagina = X.dove(t)
+        if pagina:
+            self.di("Apro le impostazioni: %s." % pagina[0] if X.apri_pagina(pagina[1]) else "Non riesco ad aprire le Impostazioni."); return
+        r = X.radio(t)
+        if r:
+            nome = "Wi-Fi" if r[0] == "wifi" else "Bluetooth"
+            self.di("Fatto: %s %s." % (nome, "acceso" if r[1] else "spento") if X.metti_radio(*r) else "Non riesco a cambiare il %s." % nome); return
         azione, arg = C.interpreta(frase)
-        if azione == "niente": self.di("Non ho capito. Scrivi «aiuto» per vedere cosa so fare."); return
+        if azione == "niente":
+            meglio = X.forse(t)
+            if meglio and C.interpreta(meglio)[0] != "niente":
+                self.chiedi("Intendevi «%s»?" % meglio, lambda: (self.riga.setText(meglio), self.invia())); return
+            self.di("Non ho capito. Scrivi «aiuto» per vedere cosa so fare."); return
         if azione == "aiuto": self.di(C.AIUTO); return
         getattr(self, "fa_" + azione.replace("-", "_"))(arg)
 
@@ -228,18 +243,32 @@ class Finestra(QWidget):
 
     def fa_volume(self, arg):
         tipo, n = arg
+        prima = X.volume_adesso()
         r = C.volume(livello=n if tipo == "livello" else None, delta=n if tipo == "delta" else None, muto=n if tipo == "muto" else None)
         self.di(r or "Su questo computer non riesco a cambiare il volume.")
-        if r: self.sofi("volume", 3000)
+        if r:
+            if prima: self.precedente = lambda: C.volume(livello=prima[0]) and C.volume(muto=prima[1])
+            self.sofi("volume", 3000)
 
     def fa_luminosita(self, arg):
         tipo, n = arg
+        prima = X.luminosita_adesso(C.BR)
         r = C.luminosita(livello=n if tipo == "livello" else None, delta=n if tipo == "delta" else None)
         self.di(r or "Questo schermo non permette di cambiare la luminosità da qui (succede con gli schermi dei computer fissi).")
-        if r: self.sofi("luminosita", 3000)
+        if r:
+            if prima is not None: self.precedente = lambda: C.luminosita(livello=prima)
+            self.sofi("luminosita", 3000)
 
     def fa_tema(self, arg):
+        prima = X.tema_adesso()
         r = C.tema(arg); self.di("Tema %s impostato." % arg if r else "Non è stato possibile cambiare il tema.")
+        if r and prima: self.precedente = lambda: C.tema(prima)
+
+    def annulla(self):
+        """rimette volume, luminosità o tema com'erano prima dell'ultimo cambio"""
+        if not self.precedente: self.di("Non c'è niente da annullare."); return
+        fatto, self.precedente = self.precedente(), None
+        self.di("Fatto: ho rimesso com'era." if fatto else "Non riesco a rimettere com'era.")
 
     def fa_schermata(self, arg):
         if QProcess.startDetached("spectacle", []): self.di("Ho aperto lo strumento per le schermate.")

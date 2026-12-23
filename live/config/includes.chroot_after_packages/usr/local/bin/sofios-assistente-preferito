@@ -1,0 +1,12 @@
+#!/usr/bin/python3
+# Apre l'assistente preferito (scorciatoia Windows + Maiusc + A). Se non ce n'e' uno, apre la pagina di SoStore.
+import os, re, shlex, subprocess, sys
+sys.path.insert(0, "/usr/local/lib/sofios")
+import assistenti as A
+scelto = A.preferito()
+f = A.file_voce(scelto) if scelto else None
+m = re.search(r"(?m)^Exec=(.+)$", open(f, encoding="utf-8").read()) if f else None
+if m:
+    os.execvp(shlex.split(m.group(1))[0], shlex.split(m.group(1)))
+subprocess.run(["notify-send", "-a", "SoStore", "Scegli l'assistente preferito", "Apri SoStore, «Assistenti online», e premi «Preferito»."], check=False)
+os.execvp("sofios-store", ["sofios-store"])

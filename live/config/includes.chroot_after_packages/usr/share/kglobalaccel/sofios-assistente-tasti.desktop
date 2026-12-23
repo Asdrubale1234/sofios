@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Assistente preferito
+Exec=sofios-assistente-preferito
+Icon=sofios-mascotte
+NoDisplay=true
+X-KDE-Shortcuts=Meta+Shift+A

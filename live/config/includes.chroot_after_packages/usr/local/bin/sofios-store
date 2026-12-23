@@ -10,6 +10,7 @@ import dock as DOCK
 from sofios_info import bottone_informazioni
 import store_android as AND
 import store_coda as CODA
+import assistenti as ASS
 import store_windows as WIN
 from PyQt6.QtCore import Qt, QProcess, QSize, QTimer, QUrl
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkRequest
@@ -891,6 +892,7 @@ class SoStore(QWidget):
     def aggiungi_assistente(self, chiave, nome, url):
         """collegamento nel menu: apre il sito in una finestra del Browser (nessuna chiave, nessun costo per SofiOS)"""
         f = self.voce_assistente(chiave)
+        self.avviso_privacy()
         try:
             os.makedirs(os.path.dirname(f), exist_ok=True)
             with open(f, "w", encoding="utf-8") as h:
@@ -913,12 +915,28 @@ class SoStore(QWidget):
             a = QLabel(nome); a.setObjectName("sezione"); l.addWidget(a)
             d = QLabel(descr); d.setObjectName("descr"); d.setWordWrap(True); l.addWidget(d)
             r.addLayout(l, 1)
-            if os.path.exists(self.voce_assistente(chiave)) or os.path.exists("/usr/share/applications/sofios-web-%s.desktop" % chiave):
-                b = QPushButton("Apri"); b.setObjectName("azione"); b.clicked.connect(lambda _, u=url: QProcess.startDetached("firefox-esr", ["--new-window", u]))
+            if ASS.presente(chiave):
+                b = QPushButton("Apri"); b.setObjectName("azione"); b.clicked.connect(lambda _, u=url: self.apri_assistente(u))
+                t = QPushButton("Togli"); t.setObjectName("secondario"); t.clicked.connect(lambda _, k=chiave: self.togli_assistente(k))
+                pr = QPushButton("★ Preferito" if ASS.preferito() == chiave else "Preferito"); pr.setObjectName("secondario"); pr.clicked.connect(lambda _, k=chiave: (ASS.scegli_preferito(k), self.vai("assistenti")))
+                r.addWidget(pr, alignment=Qt.AlignmentFlag.AlignTop); r.addWidget(t, alignment=Qt.AlignmentFlag.AlignTop)
             else:
                 b = QPushButton("Aggiungi al menu"); b.setObjectName("azione"); b.clicked.connect(lambda _, k=chiave, n=nome, u=url: self.aggiungi_assistente(k, n, u))
             r.addWidget(b, alignment=Qt.AlignmentFlag.AlignTop); v.addLayout(r)
+        x = QLabel("Il preferito si apre da qualsiasi punto con Windows + Maiusc + A."); x.setObjectName("descr"); v.addWidget(x)
         v.addStretch()
+
+    def avviso_privacy(self):
+        if not ASS.avvisato():
+            QMessageBox.information(self, "Assistenti online", ASS.AVVISO); ASS.segna_avvisato()
+
+    def apri_assistente(self, url):
+        self.avviso_privacy(); QProcess.startDetached("firefox-esr", ["--new-window", url])
+
+    def togli_assistente(self, chiave):
+        try: ASS.togli(chiave)
+        except OSError: self.stato.setText("Non riesco a toglierlo."); return
+        self.vai("assistenti")
 
     def pagina_windows(self, v):
         t = QLabel("Programmi Windows"); t.setObjectName("titolo"); v.addWidget(t)
