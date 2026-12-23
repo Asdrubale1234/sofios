@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Spia VPN
+Exec=/usr/local/bin/sofios-vpn --spia
+Icon=network-vpn
+NoDisplay=true
+OnlyShowIn=KDE;

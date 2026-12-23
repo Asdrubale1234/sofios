@@ -1,0 +1,103 @@
+#!/usr/bin/python3
+# VPN di SofiOS. Senza argomenti: la finestra. Con --spia: la scritta «VPN» in alto a destra, solo quando e' accesa.
+import os, sys
+sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios"))
+import vpn as V
+from PyQt6.QtCore import Qt, QThread, QTimer, QProcess, pyqtSignal
+from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
+from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout, QListWidget, QListWidgetItem, QLineEdit, QFileDialog,
+                             QMessageBox, QSystemTrayIcon)
+import tema_app
+from backup_ui import STILE, testo, bottone, scheda
+
+def icona():
+    p = QPixmap(64, 64); p.fill(Qt.GlobalColor.transparent); q = QPainter(p); q.setRenderHint(QPainter.RenderHint.Antialiasing)
+    q.setBrush(QColor("#ff9f0a")); q.setPen(Qt.PenStyle.NoPen); q.drawRoundedRect(0, 12, 64, 40, 9, 9)
+    f = QFont("Inter"); f.setPixelSize(27); f.setBold(True); q.setFont(f); q.setPen(QColor("#1c1c1e"))
+    q.drawText(p.rect(), Qt.AlignmentFlag.AlignCenter, "VPN"); q.end()
+    return QIcon(p)
+
+class Lavoro(QThread):
+    finito = pyqtSignal(str)
+    def __init__(self, parent, azione): super().__init__(parent); self.azione = azione
+    def run(self):
+        try: self.azione(); self.finito.emit("")
+        except Exception as e: self.finito.emit(str(e) if isinstance(e, ValueError) else "Non riesco a farlo adesso.")
+
+class Finestra(QWidget):
+    def __init__(self):
+        super().__init__(); self.setObjectName("finestra"); self.setWindowTitle("VPN"); self.setStyleSheet(tema_app.adatta(STILE)); self.lavoro = None
+        v = QVBoxLayout(self); v.setContentsMargins(22, 20, 22, 20); v.setSpacing(12)
+        v.addWidget(testo("VPN", "titolo"))
+        v.addWidget(testo("Va bene con qualsiasi fornitore: scarica dal suo sito il file OpenVPN o WireGuard e aggiungilo qui.", "piccolo"))
+        self.elenco = QListWidget(); v.addWidget(self.elenco, 1)
+        self.utente = QLineEdit(); self.utente.setPlaceholderText("Nome utente (se il fornitore lo chiede)")
+        self.password = QLineEdit(); self.password.setPlaceholderText("Password (se il fornitore la chiede)"); self.password.setEchoMode(QLineEdit.EchoMode.Password)
+        v.addWidget(self.utente); v.addWidget(self.password)
+        r = QHBoxLayout()
+        for t, a, sec in (("Accendi", self.accendi, False), ("Spegni", self.spegni, True), ("Aggiungi dal file", self.aggiungi, True), ("Togli", self.togli, True)):
+            r.addWidget(bottone(t, a, sec))
+        v.addLayout(r); self.msg = testo("", "avviso"); v.addWidget(self.msg)
+        self.aggiorna(); self.t = QTimer(self); self.t.timeout.connect(self.aggiorna); self.t.start(4000)
+
+    def aggiorna(self):
+        scelta = self.scelta(); self.elenco.clear()
+        for nome, _, accesa in V.elenco():
+            it = QListWidgetItem("%s   —   %s" % (nome, "accesa" if accesa else "spenta")); it.setData(Qt.ItemDataRole.UserRole, nome); self.elenco.addItem(it)
+            if nome == scelta: self.elenco.setCurrentItem(it)
+        if not self.elenco.currentItem() and self.elenco.count(): self.elenco.setCurrentRow(0)
+
+    def scelta(self):
+        it = self.elenco.currentItem()
+        return it.data(Qt.ItemDataRole.UserRole) if it else None
+
+    def fai(self, attesa, fatto, azione):
+        if self.lavoro and self.lavoro.isRunning(): return
+        self.msg.setText(attesa); self.lavoro = Lavoro(self, azione)
+        self.lavoro.finito.connect(lambda e: (self.msg.setText(e or fatto), self.aggiorna())); self.lavoro.start()
+
+    def accendi(self):
+        n = self.scelta()
+        if not n: self.msg.setText("Prima aggiungi il file del tuo fornitore."); return
+        u, p = self.utente.text().strip(), self.password.text(); self.password.clear()
+        self.fai("Mi collego…", "VPN accesa.", lambda: V.accendi(n, u, p))
+
+    def spegni(self):
+        n = self.scelta()
+        if n: self.fai("Spengo…", "VPN spenta.", lambda: V.spegni(n))
+
+    def aggiungi(self):
+        f = QFileDialog.getOpenFileName(self, "File del fornitore", os.path.expanduser("~"), "File VPN (*.ovpn *.conf)")[0]
+        if f:
+            self.fai("Aggiungo…", "Aggiunta. Ora premi «Accendi».", lambda: V.aggiungi(f))
+            QProcess.startDetached("sofios-vpn", ["--spia"])
+
+    def togli(self):
+        n = self.scelta()
+        if n and QMessageBox.question(self, "VPN", "Vuoi togliere «%s»?" % n) == QMessageBox.StandardButton.Yes:
+            self.fai("Tolgo…", "Tolta.", lambda: V.togli(n))
+
+def spia(app):
+    """una sola: la scritta compare quando una VPN e' accesa"""
+    from PyQt6.QtCore import QLockFile
+    blocco = QLockFile(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "sofios-vpn-spia.lock"))
+    if not blocco.tryLock(100): return 0
+    app.setQuitOnLastWindowClosed(False)
+    t = QSystemTrayIcon(icona()); t.activated.connect(lambda _: QProcess.startDetached("sofios-vpn", []))
+    def guarda():
+        try: accese = [n for n, _, a in V.elenco() if a]
+        except Exception: return
+        t.setToolTip("VPN accesa: " + ", ".join(accese)); t.setVisible(bool(accese))
+    orologio = QTimer(); orologio.timeout.connect(guarda); orologio.start(3000); guarda()
+    return app.exec()
+
+def main():
+    app = QApplication(sys.argv); app.setApplicationName("VPN"); app.setDesktopFileName("sofios-vpn")
+    if "--spia" in sys.argv: return spia(app)
+    w = Finestra(); w.resize(520, 560)
+    if os.environ.get("SOFIOS_FOTO"):
+        w.show(); app.processEvents(); w.grab().save(os.environ["SOFIOS_FOTO"]); return 0
+    w.show(); return app.exec()
+
+if __name__ == "__main__":
+    sys.exit(main())

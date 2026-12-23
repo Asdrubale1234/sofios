@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=VPN
+Comment=Collegamento protetto, con qualsiasi fornitore
+Exec=/usr/local/bin/sofios-vpn
+Icon=network-vpn
+Categories=Settings;Network;
+Keywords=vpn;rete;privacy;
