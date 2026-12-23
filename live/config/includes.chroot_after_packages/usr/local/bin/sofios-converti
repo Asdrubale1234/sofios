@@ -7,6 +7,9 @@ from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QCheckBox, QListWidget, QListWidgetItem, QFileDialog
 import tema_app
 import converti_motore as M
+import pdf_pagine as P
+import pdf_finestra as F
+import subprocess
 from backup_ui import STILE, testo, bottone, scheda
 
 class Lavoro(QThread):
@@ -33,7 +36,13 @@ class Finestra(QWidget):
         self.unisci = QCheckBox("Unisci tutto in un solo PDF"); f.layout().addWidget(self.unisci)
         self.dove = testo("Nella stessa cartella del file", "piccolo")
         scheda(v, testo("Dove salvo", "grande"), self.dove, bottone("Cambia cartella", self.cambia, True))
+        fila = QHBoxLayout()
+        for t, a in (("Rimpicciolisci", self.rimpicciolisci), ("Sistema le pagine", lambda: self.su_pdf(F.Pagine)), ("Firma", lambda: self.su_pdf(F.Firma))):
+            fila.addWidget(bottone(t, a, True))
+        scheda(v, testo("Hai già un PDF?", "grande"), testo("Sceglilo nell'elenco qui sopra, poi:", "piccolo")).layout().addLayout(fila)
         self.messaggio = testo("", "avviso"); v.addWidget(self.messaggio)
+        self.ultimo = None; self.fine_riga = QWidget(); h = QHBoxLayout(self.fine_riga); h.setContentsMargins(0, 0, 0, 0)
+        h.addWidget(bottone("Apri", self.apri, True)); h.addWidget(bottone("Mostra nella cartella", self.mostra, True)); self.fine_riga.hide(); v.addWidget(self.fine_riga)
         self.vai = bottone("Converti in PDF", self.converti); v.addWidget(self.vai)
 
     def aggiungi(self, files):
@@ -74,16 +83,46 @@ class Finestra(QWidget):
 
     def fine(self, fatti, errori):
         self.vai.setEnabled(True)
+        self.pronto(fatti[-1] if fatti else None)
         righe = ["Fatto: " + f for f in fatti] + errori
         if not errori: self.elenco.clear()
         self.messaggio.setText("\n".join(righe))
+
+    def pronto(self, f):
+        self.ultimo = f; self.fine_riga.setVisible(bool(f))
+
+    def apri(self):
+        if self.ultimo: subprocess.Popen(["xdg-open", self.ultimo])
+
+    def mostra(self):
+        if self.ultimo: subprocess.Popen(["dolphin", "--select", self.ultimo])
+
+    def scelto_pdf(self):
+        i = self.elenco.currentItem() or (self.elenco.item(0) if self.elenco.count() == 1 else None)
+        f = i.data(Qt.ItemDataRole.UserRole) if i else None
+        if not f or M.estensione(f) != "pdf": self.messaggio.setText("Scegli prima un PDF nell'elenco."); return None
+        return f
+
+    def rimpicciolisci(self):
+        f = self.scelto_pdf()
+        if not f: return
+        try: out, prima, dopo = P.rimpicciolisci(f)
+        except (RuntimeError, OSError) as e: self.messaggio.setText(str(e).capitalize() + "."); return
+        self.pronto(out); self.messaggio.setText("Fatto: era %s, ora %s.\n%s" % (prima, dopo, out))
+
+    def su_pdf(self, finestra):
+        f = self.scelto_pdf()
+        if not f: return
+        try: d = finestra(self, f)
+        except (RuntimeError, OSError) as e: self.messaggio.setText(str(e).capitalize() + "."); return
+        if d.exec() and d.fatto: self.pronto(d.fatto); self.messaggio.setText("Fatto: " + d.fatto)
 
     def closeEvent(self, e):
         if self.lavoro and self.lavoro.isRunning(): self.messaggio.setText("Aspetta che finisca."); e.ignore()
 
 def main():
     app = QApplication(sys.argv); app.setDesktopFileName("sofios-converti"); app.setWindowIcon(QIcon.fromTheme("sofios-converti"))
-    w = Finestra(); w.resize(480, 760); w.aggiungi([os.path.abspath(a) for a in sys.argv[1:]]); w.show()
+    w = Finestra(); w.resize(520, 900); w.aggiungi([os.path.abspath(a) for a in sys.argv[1:]]); w.show()
     return app.exec()
 
 if __name__ == "__main__":

@@ -110,3 +110,5 @@ efibootmgr
 grub-pc-bin
 grub-common
 accountsservice
+qpdf
+ghostscript
