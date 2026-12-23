@@ -150,7 +150,7 @@ try:
     if os.environ.get("IMPOSTAZIONI") == "disturbare":
         def comando(c, attesa):
             tasti("alt-f2"); time.sleep(3); scrivi(c); time.sleep(2); tasti("ret"); time.sleep(attesa)
-        for passo, attesa in (("prepara", 25), ("primo", 8), ("secondo", 9)):
+        for passo, attesa in (("prepara", 110), ("primo", 8), ("secondo", 9)):
             comando(f"sh /mnt/prova.sh {passo}", attesa); foto("disturbare-" + passo)
         comando("sh /mnt/prova.sh diario", 14); foto("disturbare-diario")
         comando("sofios-nondisturbare", 12); foto("disturbare-finestra"); tasti("alt-f4"); time.sleep(3)

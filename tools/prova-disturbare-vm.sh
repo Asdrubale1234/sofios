@@ -8,7 +8,10 @@ stato() {
     echo "### dnd $1 kde: $(grep -A3 -E '^\[(DoNotDisturb|Applications\]\[thunderbird)' "$HOME/.config/plasmanotifyrc" 2>/dev/null | tr '\n' ' ')"
 }
 case "$1" in
-  prepara) systemctl --user daemon-reload; systemctl --user restart sofios-nondisturbare; sleep 6; stato prima
+  prepara) # il disco pubblicato è più vecchio di libnotify-bin (notify-send): nella prova si aggiunge a mano
+    command -v notify-send >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq libnotify-bin; } >/dev/null 2>&1
+    echo "### dnd notify-send=$(command -v notify-send)"
+    systemctl --user daemon-reload; systemctl --user restart sofios-nondisturbare; sleep 6; stato prima
     printf '{"adesso": true, "persone": [{"nome": "Mario Rossi", "si": true}], "applicazioni": [{"id": "thunderbird", "nome": "Posta", "si": true}]}' > "$C/non-disturbare.json"
     sleep 8; stato acceso ;;
   primo) (sleep 4; notify-send -a Prova "Sconosciuto" "Questo NON deve comparire") & ;;
@@ -20,7 +23,7 @@ case "$1" in
     echo "### dnd monitor byte=$(wc -c </tmp/m1) errori=$(head -c 200 /tmp/m1e)"
     head -20 /tmp/m1 | sed 's/^/### dnd riga /'; kill $A
      journalctl --user -u sofios-nondisturbare --no-pager -n 25 | sed 's/^/### dnd diario /'
-    echo "### dnd processi: $(pgrep -af 'busctl|disturbare' | tr '\n' ';')" ;;
+    echo "### dnd processi: $(pgrep -af 'dbus-monitor|disturbare' | tr '\n' ';')" ;;
   spegni) echo '{}' > "$C/non-disturbare.json"; sleep 8; stato spento
     ;;
 esac
