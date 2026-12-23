@@ -317,6 +317,8 @@ class ImpostazioniActivity : SchermataSofiOS() {
         }.start()
     }
 
+    private fun avvisoAppunti(t: String) = android.widget.Toast.makeText(this, t, android.widget.Toast.LENGTH_SHORT).show()
+
     private fun schermataChiave(c: LinearLayout) {
         lumaDi(c, "senza_internet")   // sincronizzazione spenta
         aggiungi(c, riga("Stato", "Manca il collegamento con l'app di sincronizzazione"))
@@ -379,6 +381,16 @@ class ImpostazioniActivity : SchermataSofiOS() {
                     .setNegativeButton("Annulla", null).show()
             }.apply { textSize = 13f; minimumHeight = dp(40) })
         }
+        val appunti = getSystemService(android.content.ClipboardManager::class.java)
+        aggiungi(c, Stile.bottone(this, "Manda gli appunti agli altri", Stile.SECONDARIO, Stile.TESTO) {
+            val t = appunti.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString() ?: ""
+            avvisoAppunti(if (Impostazioni.mandaAppunti(this, t, memoriaSync().getString("sync_nome", "Tablet di Luca") ?: "Tablet")) "Appunti mandati" else "Copia prima un testo")
+        })
+        aggiungi(c, Stile.bottone(this, "Prendi gli appunti arrivati", Stile.SECONDARIO, Stile.TESTO) {
+            val t = Impostazioni.prendiAppunti(this)
+            if (t != null) appunti.setPrimaryClip(android.content.ClipData.newPlainText("SofiOS", t))
+            avvisoAppunti(if (t != null) "Copiati: ora puoi incollarli" else "Non è ancora arrivato niente")
+        })
         aggiungi(c, testoSync("Le foto del tablet (cartella Fotocamera) e quelle del computer si sincronizzano nei due sensi. Se elimini una foto su un dispositivo, sparisce da tutti; per 30 giorni resta una copia nel cestino della sincronizzazione."))
         aggiungi(c, Stile.bottone(this, "Aggiorna", Stile.SECONDARIO, Stile.TESTO) { riempiDispositivi(c) })
         // finché la pagina è aperta, ogni 8 secondi si aggiorna l'elenco (niente resta acceso a pagina chiusa)

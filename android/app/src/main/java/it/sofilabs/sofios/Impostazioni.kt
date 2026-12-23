@@ -1,6 +1,8 @@
 package it.sofilabs.sofios
 
 import android.content.Context
+import org.json.JSONException
+import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.util.Calendar
@@ -26,6 +28,22 @@ object Impostazioni {
             }
         } catch (e: IOException) { /* si riprova la prossima volta */ }
     }
+
+    /** Appunti tra i dispositivi: solo col tasto, stesso file del computer (appunti_condivisi.py). */
+    private fun fileAppunti(c: Context) = File(File(Cartella.radice(c), "Impostazioni"), "appunti.json")
+
+    fun mandaAppunti(c: Context, testo: String, da: String): Boolean {
+        if (testo.isBlank() || testo.length > 100_000 || !Cartella.permesso(c)) return false
+        return try {
+            val f = fileAppunti(c); f.parentFile?.mkdirs()
+            f.writeText(JSONObject().put("testo", testo).put("da", da).put("quando", System.currentTimeMillis() / 1000).toString())
+            true
+        } catch (e: IOException) { false }
+    }
+
+    fun prendiAppunti(c: Context): String? = try {
+        JSONObject(fileAppunti(c).readText()).getString("testo").ifEmpty { null }
+    } catch (e: IOException) { null } catch (e: JSONException) { null }
 
     /** true = chiaro, false = scuro, null = non si capisce. */
     fun quale(testo: String, adesso: String = ora()): Boolean? {
