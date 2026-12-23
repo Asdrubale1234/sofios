@@ -1,13 +1,65 @@
 {
   "versione": 1,
-  "data": "2026-11-25",
+  "data": "2026-12-23",
   "titolo": "Novità di SofiOS",
   "sottotitolo": "Ecco cosa è cambiato con questo aggiornamento.",
   "pose": "festa",
   "voci": [
-    {"titolo": "Luma ha molte più espressioni", "testo": "Cambia posa quando apri, cerchi, installi o qualcosa non va. La trovi anche nelle pagine di Note, Cassaforte e Dispositivi."},
-    {"titolo": "Decidi tu dove vederla", "testo": "Impostazioni → Luma: puoi toglierla dal desktop e dalle pagine dei programmi, e rimetterla quando vuoi."},
-    {"titolo": "Sfondi nuovi", "testo": "Sei nuovi sfondi da scegliere: Alba, Tramonto, Luna, Mare calmo, Mattina e Nuvole."},
-    {"titolo": "SoStore più bello", "testo": "Un banner e una testata illustrata per ogni categoria di programmi."}
+    {
+      "titolo": "Luma ha molte più espressioni",
+      "testo": "Cambia posa quando apri, cerchi, installi o qualcosa non va. La trovi anche nelle pagine di Note, Cassaforte e Dispositivi."
+    },
+    {
+      "titolo": "Decidi tu dove vederla",
+      "testo": "Impostazioni → Luma: puoi toglierla dal desktop e dalle pagine dei programmi, e rimetterla quando vuoi."
+    },
+    {
+      "titolo": "Sfondi nuovi",
+      "testo": "Sei nuovi sfondi da scegliere: Alba, Tramonto, Luna, Mare calmo, Mattina e Nuvole."
+    },
+    {
+      "titolo": "SoStore più bello",
+      "testo": "Un banner e una testata illustrata per ogni categoria di programmi."
+    },
+    {
+      "titolo": "Assistenza",
+      "testo": "Scrivi con parole tue che problema hai: ci sono guide anche senza Internet e «Prova a risolvere»."
+    },
+    {
+      "titolo": "Backup",
+      "testo": "Il nostro Backup prende il posto di Kup: copie automatiche, ricerca e recupero dei file."
+    },
+    {
+      "titolo": "Aggiorna SofiOS",
+      "testo": "Un solo tasto per tutto, e «Torna com'era prima» se un aggiornamento non ti convince."
+    },
+    {
+      "titolo": "Dispositivi",
+      "testo": "Più cartelle, tema, preferiti e scorciatoie uguali sui tuoi computer, appunti da mandare col tasto, file cancellati da recuperare."
+    },
+    {
+      "titolo": "Cassaforte",
+      "testo": "Importa le password, le tieni nel cestino 30 giorni, rileggi quelle di prima."
+    },
+    {
+      "titolo": "Note",
+      "testo": "Cerca, caselle da spuntare, promemoria, cestino e versioni di prima."
+    },
+    {
+      "titolo": "Converti in PDF",
+      "testo": "Documenti e foto in PDF, anche dal tasto destro sui file."
+    },
+    {
+      "titolo": "Benvenuto",
+      "testo": "Wi-Fi, grandezza delle scritte, chiaro o scuro, schermo più caldo la sera."
+    },
+    {
+      "titolo": "Non disturbare e VPN",
+      "testo": "Scegli chi può disturbarti e quando; aggiungi la tua VPN dal suo file."
+    },
+    {
+      "titolo": "Cose che hanno cambiato posto o nome",
+      "testo": "Il lettore di PDF si chiama Lettore PDF; i file di testo si aprono con l'Editor di testo."
+    }
   ]
 }
