@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Cassaforte Password",
-  "version": "1.0",
+  "version": "1.1",
   "description": "Compila le tue password con la Cassaforte Password di SofiOS e ti propone di salvarne di nuove.",
   "applications": { "gecko": { "id": "cassaforte@sofios", "strict_min_version": "115.0" } },
   "icons": { "48": "logo.png", "128": "logo.png" },

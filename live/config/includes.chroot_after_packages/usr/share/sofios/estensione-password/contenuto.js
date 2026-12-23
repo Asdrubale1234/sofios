@@ -13,13 +13,17 @@
     for (const c of tutti) { if (c.compareDocumentPosition(pw) & Node.DOCUMENT_POSITION_FOLLOWING) scelto = c; }
     return scelto;
   }
+  // siti in due pagine: nella prima c'è solo il nome (o l'email)
+  const NOME = 'input[autocomplete~="username"], input[type="email"][name*="user" i], input[type="email"][name*="mail" i], input[type="email"][id*="login" i], input[name="username" i], input[name="identifier" i], input[name="login" i]';
+  const campiNome = () => campiPassword().length ? [] : [...document.querySelectorAll(NOME)].filter(visibile);
   function imposta(el, valore) {
     const p = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
     p.set.call(el, valore);
     el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true }));
   }
   function riempi(utente, password) {
-    const pw = campiPassword()[0]; if (!pw) return;
+    const pw = campiPassword()[0];
+    if (!pw) { const n = campiNome()[0]; if (n && utente) { imposta(n, utente); ricorda(n); } return; }
     const u = campoUtente(pw); if (u && utente) imposta(u, utente);
     imposta(pw, password);
   }
@@ -59,7 +63,7 @@
   }
 
   function aggiungiPulsanti() {
-    for (const pw of campiPassword()) {
+    for (const pw of [...campiPassword(), ...campiNome()]) {
       if (pw.dataset.cassaforte) continue; pw.dataset.cassaforte = "1";
       const p = document.createElement("img"); p.src = logo; p.className = "cassaforte-pulsante"; p.title = "Cassaforte Password";
       p.style.cssText = "position:fixed;z-index:2147483646;width:20px;height:20px;border-radius:5px;cursor:pointer;";
@@ -72,6 +76,10 @@
   }
   aggiungiPulsanti(); new MutationObserver(aggiungiPulsanti).observe(document.documentElement, { childList: true, subtree: true });
   document.addEventListener("mousedown", e => { if (menu && !menu.contains(e.target) && !(e.target.className || "").toString().includes("cassaforte-pulsante")) chiudiMenu(); });
+
+  // il nome scritto nella prima pagina serve quando, nella seconda, si salva la password
+  function ricorda(el) { if (el.value) browser.runtime.sendMessage({ op: "utente", utente: el.value }); }
+  document.addEventListener("change", e => { if (e.target instanceof HTMLInputElement && e.target.matches(NOME)) ricorda(e.target); }, true);
 
   // ricorda un modulo con password inviato, per proporre il salvataggio nella pagina dopo
   document.addEventListener("submit", e => {
