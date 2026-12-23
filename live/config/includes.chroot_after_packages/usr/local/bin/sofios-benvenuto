@@ -118,9 +118,9 @@ class Benvenuto(QWidget):
 
         dx = QVBoxLayout(); dx.setSpacing(12)
         testa = QHBoxLayout()
-        # sul chiaro il faro senza riquadro, con le onde; sullo scuro resta l'icona di sempre
+        # il faro senza riquadro, con le onde blu e la luce gialla (tema chiaro e scuro)
         onde = os.path.join(DATI, "logo-onde.png")
-        immagine, lato = (onde, 96) if tema_app._chiaro() and os.path.exists(onde) else (LOGO, 44)
+        immagine, lato = (onde, 96) if os.path.exists(onde) else (LOGO, 44)
         logo = QLabel(); logo.setPixmap(QPixmap(immagine).scaled(lato, lato, Qt.AspectRatioMode.KeepAspectRatio,
                                                                  Qt.TransformationMode.SmoothTransformation))
         testa.addWidget(logo); testa.addStretch()
