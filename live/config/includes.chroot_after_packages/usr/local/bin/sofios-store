@@ -9,6 +9,7 @@ import luma
 import dock as DOCK
 from sofios_info import bottone_informazioni
 import store_android as AND
+import store_coda as CODA
 import store_windows as WIN
 from PyQt6.QtCore import Qt, QProcess, QSize, QTimer, QUrl
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkRequest
@@ -298,7 +299,9 @@ class Scheda(QFrame):
         self.b.clicked.connect(self.premi); self.aggiorna()
 
     def aggiorna(self):
-        if self.f.in_corso.get(self.app["pacchetto"]):
+        if self.f.in_coda(self.app["pacchetto"]):
+            self.b.setText("In coda"); self.b.setEnabled(False); self.b.setObjectName("azione")
+        elif self.f.in_corso.get(self.app["pacchetto"]):
             self.b.setText("…"); self.b.setEnabled(False); self.b.setObjectName("azione")
         elif self.f.e_installato(self.app):
             self.b.setText("Apri"); self.b.setEnabled(True); self.b.setObjectName("secondario")
@@ -318,7 +321,7 @@ class SoStore(QWidget):
         super().__init__()
         self.setObjectName("finestra"); self.setWindowTitle("SoStore"); self.setWindowIcon(QIcon.fromTheme("sofios-store", QIcon(LOGO)))
         self.setStyleSheet(tema_app.adatta(STILE)); self.resize(1040, 700)
-        self.catalogo = carica_catalogo(); self.fonte = Catalogo(); self.in_corso = {}; self.schede = []; self.icone = Icone()
+        self.catalogo = carica_catalogo(); self.fonte = Catalogo(); self.in_corso = {}; self.coda = []; self.schede = []; self.icone = Icone()
         self.android = AND.CatalogoAndroid(); self.android_installate = set(); self.pagina = "vetrina"
         icone = self.fonte.icone_per_pacchetto()
         for a in self.catalogo.get("vetrina", []):
@@ -429,7 +432,12 @@ class SoStore(QWidget):
             ins = [a for a in apps if installato(a["pacchetto"])]
             visti = {a["pacchetto"] for a in ins}
             ins += [a for p, a in sorted(leggi_miei().items(), key=lambda x: (x[1].get("nome") or "").lower()) if p not in visti and installato(p)]
-            if ins: self._griglia(v, ins)
+            if ins:
+                nomi = [a["pacchetto"] for a in ins]; tot = CODA.scritta_peso(sum(CODA.peso(n) for n in nomi))
+                riga = QHBoxLayout()
+                if tot: x = QLabel("Occupano %s" % tot); x.setObjectName("descr"); riga.addWidget(x)
+                riga.addStretch(); b = QPushButton("Aggiorna i miei programmi"); b.setObjectName("azione"); b.clicked.connect(lambda _, n=nomi: self.aggiorna_miei(n)); riga.addWidget(b); v.addLayout(riga)
+                self._griglia(v, [dict(a, descrizione=" · ".join(x for x in (CODA.scritta_peso(CODA.peso(a["pacchetto"])), a.get("descrizione", "")) if x)) for a in ins])
             else:
                 e = QLabel("Non hai ancora installato programmi da SoStore."); e.setObjectName("vuoto"); v.addWidget(e)
                 v.addWidget(luma.etichetta("apri"), alignment=Qt.AlignmentFlag.AlignHCenter)
@@ -466,6 +474,8 @@ class SoStore(QWidget):
         bb = QHBoxLayout(); self.d_azione = QPushButton(); self.d_azione.setObjectName("azione"); self.d_azione.setFixedWidth(120); bb.addWidget(self.d_azione)
         self.d_rimuovi = QPushButton("Rimuovi"); self.d_rimuovi.setObjectName("secondario"); self.d_rimuovi.setFixedWidth(120); bb.addWidget(self.d_rimuovi)
         self.d_dock = QPushButton("Metti nel Dock"); self.d_dock.setObjectName("secondario"); self.d_dock.setFixedWidth(150); bb.addWidget(self.d_dock); bb.addStretch()
+        occupa = "" if app.get("tipo") else CODA.scritta_peso(CODA.peso(app["pacchetto"]))
+        if occupa: o = QLabel("Occupa %s" % occupa); o.setObjectName("descr"); c.addWidget(o)
         c.addLayout(bb); self.d_barra = QProgressBar(); self.d_barra.setRange(0, 100); self.d_barra.setFixedWidth(300); self.d_barra.hide(); c.addWidget(self.d_barra)
         r.addLayout(c, 1); v.addLayout(r)
         lunga = app.get("lunga") or ("" if app.get("tipo") == "android" else (self.fonte.dettagli(app["pacchetto"]) or {}).get("lunga", ""))
@@ -485,7 +495,8 @@ class SoStore(QWidget):
         if not hasattr(self, "d_app"): return
         a = self.d_app; occ = self.in_corso.get(a["pacchetto"]); ins = self.e_installato(a)
         try:
-            self.d_azione.setText("…" if occ else ("Apri" if ins else "Installa")); self.d_azione.setEnabled(not occ)
+            attesa = self.in_coda(a["pacchetto"])
+            self.d_azione.setText("In coda" if attesa else "…" if occ else ("Apri" if ins else "Installa")); self.d_azione.setEnabled(not occ and not attesa)
             self.d_rimuovi.setVisible(ins and not occ); self.d_barra.setVisible(bool(occ))
             id_d = self.id_desktop(a)
             self.d_dock.setVisible(bool(ins and not occ and id_d))
@@ -544,8 +555,10 @@ class SoStore(QWidget):
             QMessageBox.information(self, "SoStore", "«%s» è installato: lo trovi nel menu dei programmi." % app["nome"])
 
     def _esegui(self, app, argomenti, verbo, fatto):
-        if self.in_corso:
-            QMessageBox.information(self, "SoStore", "Aspetta che finisca l'operazione in corso."); return
+        if self.in_corso:      # un lavoro alla volta: gli altri aspettano il loro turno
+            if app["pacchetto"] not in self.in_corso and not self.in_coda(app["pacchetto"]):
+                self.coda.append((app, argomenti, verbo, fatto)); self.stato.setText("«%s» è in coda." % app["nome"]); self.aggiorna_tutto()
+            return
         p = QProcess(self); p.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
         self.in_corso[app["pacchetto"]] = p; self.uscita = ""
         self.stato.setText("%s «%s»…" % (verbo, app["nome"])); self.aggiorna_tutto()
@@ -557,17 +570,43 @@ class SoStore(QWidget):
                 except RuntimeError: pass
                 self.stato.setText("%s «%s»… %s%%" % (verbo, app["nome"], m[-1]))
         def fine(codice, _):
-            self.in_corso.pop(app["pacchetto"], None)
+            if self.in_corso.pop(app["pacchetto"], None) is None: return
+            if self.coda: QTimer.singleShot(1500, self.prossimo)
             if codice == 0 and fatto(): self.stato.setText("Fatto: «%s»." % app["nome"])
             elif "Not authorized" in self.uscita or "authoriz" in self.uscita.lower() or codice in (126, 127):
                 self.stato.setText("Operazione annullata.")
             else:
-                self.stato.setText("Non è riuscito. Controlla la connessione a Internet e riprova.")
+                self.stato.setText("«%s» non è riuscito. %s" % (app["nome"], CODA.motivo(self.uscita)))
                 print(self.uscita[-2000:], file=sys.stderr)
             self.aggiorna_tutto()
         p.readyReadStandardOutput.connect(leggi); p.finished.connect(fine)
         p.errorOccurred.connect(lambda _: fine(1, None))
         p.start("pkcon", argomenti)
+
+    def in_coda(self, pacchetto):
+        return any(a["pacchetto"] == pacchetto for a, *_ in self.coda)
+
+    def prossimo(self):
+        if self.coda and not self.in_corso: self._esegui(*self.coda.pop(0))
+
+    def aggiorna_miei(self, nomi):
+        """aggiorna solo i programmi installati da SoStore, con la percentuale"""
+        if self.in_corso:
+            QMessageBox.information(self, "SoStore", "Aspetta che finisca l'operazione in corso."); return
+        voce = {"pacchetto": "*miei*", "nome": "i miei programmi"}
+        def cerca_nuovi(codice, _):
+            self.in_corso.pop("*miei*", None)
+            if codice != 0:
+                self.stato.setText("Non è riuscito. " + CODA.motivo(bytes(q.readAllStandardOutput()).decode("utf-8", "replace"))); return
+            try: nuovi = CODA.da_aggiornare(nomi)
+            except (RuntimeError, OSError, subprocess.TimeoutExpired) as e:
+                self.stato.setText("Non è riuscito. %s" % e); return
+            if not nuovi: self.stato.setText("I tuoi programmi sono già aggiornati."); self.prossimo(); return
+            self._esegui(voce, ["update", "-y", "-p"] + nuovi, "Aggiorno", lambda: True)
+        q = QProcess(self); q.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+        self.in_corso["*miei*"] = q; self.stato.setText("Cerco le versioni nuove…")
+        q.finished.connect(cerca_nuovi); q.errorOccurred.connect(lambda _: (self.in_corso.pop("*miei*", None), self.stato.setText("Non riesco a cercare le versioni nuove.")))
+        q.start("pkcon", ["refresh", "-p"])
 
     def installa(self, app):
         if app.get("tipo") == "android": self.installa_android(app); return
