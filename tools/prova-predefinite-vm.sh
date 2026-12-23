@@ -19,3 +19,7 @@ printf '[Default Applications]\ntext/plain=org.kde.kwrite.desktop;\n' | sudo tee
 prova con-kde-mimeapps
 # Quali voci delle Scorciatoie finiscono col nome «SofiOS»
 for f in /usr/share/kglobalaccel/*.desktop; do echo "### scorc $(basename "$f") | $(grep -m1 '^Name=' "$f") | $(grep -m1 '^Icon=' "$f")"; done
+# Prova di GB (commit 0f8d539): la parte del gancio 0200 che sul disco pubblicato non c'è, e un file da un miliardo di byte
+sudo kwriteconfig6 --file /etc/xdg/kdeglobals --group Locale --key BinaryUnitDialect 2
+truncate -s 1000000000 /tmp/un-miliardo.bin
+echo "### gb $(kreadconfig6 --file kdeglobals --group Locale --key BinaryUnitDialect)"

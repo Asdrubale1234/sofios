@@ -158,6 +158,7 @@ try:
         comando("sh /mnt/prova.sh", 30); foto("predefinite-preparata")
         comando("kcmshell6 kcm_componentchooser", 15); foto("predefinite-pagina"); tasti("alt-f4"); time.sleep(3)
         comando("cp /etc/hostname /tmp/nota.txt", 4); comando("xdg-open /tmp/nota.txt", 20); foto("predefinite-testo")
+        tasti("alt-f4"); time.sleep(3); comando("dolphin --select /tmp/un-miliardo.bin", 20); foto("predefinite-gb")
         for r in open(os.path.join(out, "seriale.txt"), errors="ignore"):
             if "### pred" in r: L("seriale:", r.strip()[:300])
         raise SystemExit(0)
