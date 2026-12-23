@@ -1,0 +1,8 @@
+[Unit]
+Description=Chiaro e scuro automatico di SofiOS
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/sofios/tema-orario

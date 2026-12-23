@@ -1,13 +1,15 @@
 #!/usr/bin/python3
 # Benvenuto di SofiOS: la prima finestra che si vede. Testi e grafica sono nostri.
 import os, sys, subprocess
-from PyQt6.QtCore import Qt, QRectF, QProcess, QTime
+from PyQt6.QtCore import Qt, QRectF, QProcess, QTime, QTimer, QThread, QEvent, pyqtSignal
 from PyQt6.QtGui import QPixmap, QPainter, QIcon
 from PyQt6.QtWidgets import (QApplication, QWidget, QLabel, QPushButton, QVBoxLayout,
-                             QHBoxLayout, QFrame, QCheckBox, QTimeEdit)
-sys.path.insert(0, "/usr/local/lib/sofios")
+                             QHBoxLayout, QFrame, QCheckBox, QTimeEdit, QStackedWidget, QScrollArea,
+                             QComboBox, QLineEdit, QFileDialog)
+sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios"))
 from sofios_info import bottone_informazioni
-sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios")); import tema_app
+import benvenuto_passi as P
+import tema_app
 
 DATI = os.environ.get("SOFIOS_DATI", "/usr/share/sofios/benvenuto")
 LOGO = os.environ.get("SOFIOS_LOGO", "/usr/share/sofios/logo.png")
@@ -31,6 +33,8 @@ QPushButton#secondario { background: #1e6fa8; color: #ffffff; border: none; bord
 QPushButton#secondario:hover { background: #2a82c0; }
 QPushButton#secondario:disabled { background: #2a4d6e; color: #9fc2e4; }
 QCheckBox { color: #9fc2e4; font-size: 12px; }
+QLineEdit, QComboBox { background: #0b2740; color: #e6f1ff; border: 1px solid #2a4d6e; border-radius: 7px; padding: 6px; font-size: 13px; }
+QScrollArea, QWidget#pagina { background: transparent; border: none; }
 """
 
 class Mascotte(QWidget):
@@ -100,70 +104,248 @@ class Sera(QFrame):
         if self.si.isChecked() and dalle != alle:
             salva_sera(dalle, alle)
 
+def bottone(testo, azione, primario=False):
+    b = QPushButton(testo); b.setObjectName("primario" if primario else "secondario")
+    b.setCursor(Qt.CursorShape.PointingHandCursor); b.clicked.connect(lambda _=False: azione())
+    return b
+
+def scritta(testo, nome="sch_x"):
+    e = QLabel(testo); e.setObjectName(nome); e.setWordWrap(True); return e
+
+def riquadro(titolo, *cose):
+    f = QFrame(); f.setObjectName("scheda")
+    v = QVBoxLayout(f); v.setContentsMargins(16, 12, 16, 12); v.setSpacing(6)
+    if titolo: v.addWidget(scritta(titolo, "sch_t"))
+    for c in cose:
+        if isinstance(c, QWidget): v.addWidget(c)
+        else: v.addLayout(c)
+    return f
+
+def riga(*cose):
+    h = QHBoxLayout(); h.setSpacing(8)
+    for c in cose: h.addWidget(c)
+    h.addStretch(); return h
+
+def avvia(*comando):
+    QProcess.startDetached(comando[0], list(comando[1:]))
+
+class Lavoro(QThread):
+    """le cose lente (rete, copia dei file) non bloccano la finestra"""
+    finito = pyqtSignal(object)
+    def __init__(self, cosa, genitore):
+        super().__init__(genitore); self.cosa = cosa
+    def run(self):
+        try: self.finito.emit(self.cosa())
+        except Exception as e: self.finito.emit(e)
+
 class Benvenuto(QWidget):
     def __init__(self):
         super().__init__()
         self.setObjectName("finestra")
         self.setWindowTitle("Benvenuto in SofiOS")
         self.setWindowIcon(QIcon(LOGO))
-        self.setStyleSheet(tema_app.adatta(STILE))
-        self.resize(820, 680 if LIVE else 640)
+        self.resize(820, 680)
+        self.lavori = []
 
         radice = QHBoxLayout(self); radice.setContentsMargins(28, 26, 28, 22); radice.setSpacing(26)
-
-        sx = QVBoxLayout(); sx.setSpacing(14)
-        sx.addWidget(Mascotte(os.path.join(DATI, "mascotte.png"), 236), alignment=Qt.AlignmentFlag.AlignTop)
-        sx.addStretch()
-        radice.addLayout(sx)
+        sx = QVBoxLayout()
+        sx.addWidget(Mascotte(os.path.join(DATI, "mascotte.png"), 200), alignment=Qt.AlignmentFlag.AlignTop)
+        sx.addStretch(); radice.addLayout(sx)
 
         dx = QVBoxLayout(); dx.setSpacing(12)
-        testa = QHBoxLayout()
         # il faro senza riquadro, con le onde blu e la luce gialla (tema chiaro e scuro)
         onde = os.path.join(DATI, "logo-onde.png")
-        immagine, lato = (onde, 96) if os.path.exists(onde) else (LOGO, 44)
+        immagine, lato = (onde, 80) if os.path.exists(onde) else (LOGO, 44)
         logo = QLabel(); logo.setPixmap(QPixmap(immagine).scaled(lato, lato, Qt.AspectRatioMode.KeepAspectRatio,
                                                                  Qt.TransformationMode.SmoothTransformation))
-        testa.addWidget(logo); testa.addStretch()
-        dx.addLayout(testa)
-        t = QLabel("Benvenuto in SofiOS"); t.setObjectName("titolo"); dx.addWidget(t)
-        s = QLabel("Il tuo computer, semplice e tuo."); s.setObjectName("sotto"); dx.addWidget(s)
-        dx.addSpacing(4)
+        dx.addWidget(logo)
+        self.titolo = scritta("", "titolo"); dx.addWidget(self.titolo)
+        self.sottotitolo = scritta("", "sotto"); dx.addWidget(self.sottotitolo)
 
-        dx.addWidget(scheda("Collegati a internet",
-            "Clicca l'icona della rete in alto a destra, nell'area di notifica: scegli la tua rete Wi-Fi "
-            "oppure collega il cavo Ethernet."))
-
-        if LIVE:
-            persa = QPushButton("Ho dimenticato la password"); persa.setObjectName("secondario")
-            persa.setCursor(Qt.CursorShape.PointingHandCursor)
-            persa.clicked.connect(lambda: QProcess.startDetached("/usr/local/bin/sofios-password-dimenticata", []))
-            dx.addWidget(scheda("Stai provando SofiOS dalla chiavetta",
-                "Per installarlo sul computer apri il menu e scegli «Installa SofiOS». "
-                "Se il sistema chiede una password, è «live».", persa))
-        else:
-            dx.addWidget(scheda("Aggiornamenti",
-                "SofiOS controlla da solo e ti avvisa quando c'è qualcosa di nuovo. Installi tu da «Aggiorna SofiOS», nel menu."))
-
-        dx.addWidget(scheda("Programmi",
-            "Apri il menu (il logo in alto a sinistra) per trovare i programmi. "
-            "Con «SoStore» puoi installarne altri."))
-        self.sera = Sera(); dx.addWidget(self.sera)
-        dx.addStretch()
+        self.pagine = QStackedWidget(); self.nomi = []; dx.addWidget(self.pagine, 1)
+        self.sera = Sera()
+        self.aggiungi("Benvenuto in SofiOS", "Il tuo computer, semplice e tuo.", self.pagina_inizio())
+        self.aggiungi("Internet", "Scegli la tua rete Wi-Fi. Con il cavo sei già collegato.", self.pagina_wifi())
+        self.aggiungi("Come lo vuoi vedere", "Cambia subito, e puoi ripensarci quando vuoi.", self.pagina_aspetto())
+        if not LIVE:
+            self.aggiungi("Porta le tue cose", "Documenti, foto e preferiti dal vecchio computer.", self.pagina_cose())
+            if P.c_e_impronta():
+                self.aggiungi("Impronta", "Per entrare senza scrivere la password.", self.pagina_impronta())
+            self.aggiungi("Primi passi", "Spunta quello che hai fatto. Puoi tornare qui quando vuoi.", self.pagina_passi())
+        self.aggiungi("Dove trovo…", "Le cose che servono più spesso.", self.pagina_dove())
 
         piede = QHBoxLayout()
-        self.ancora = QCheckBox("Mostra ancora al prossimo avvio")
-        piede.addWidget(self.ancora); piede.addWidget(bottone_informazioni(self, "Benvenuto in SofiOS", "Una breve guida per iniziare con il tuo nuovo computer.")); piede.addStretch()
-        b = QPushButton("Inizia"); b.setObjectName("primario"); b.setCursor(Qt.CursorShape.PointingHandCursor)
-        b.clicked.connect(self.chiudi); piede.addWidget(b)
+        self.ancora = QCheckBox("Mostra ancora al prossimo avvio"); piede.addWidget(self.ancora)
+        piede.addWidget(bottone_informazioni(self, "Benvenuto in SofiOS", "Una breve guida per iniziare con il tuo nuovo computer."))
+        piede.addStretch()
+        self.indietro = bottone("Indietro", lambda: self.vai(-1)); piede.addWidget(self.indietro)
+        self.avanti = bottone("Avanti", lambda: self.vai(1), True); piede.addWidget(self.avanti)
         dx.addLayout(piede)
         radice.addLayout(dx, 1)
+        self.colora(); self.mostra(0)
 
-    def chiudi(self):
-        self.close()
+    # -------------------------------------------------------- cornice
+    def colora(self):
+        self.setStyleSheet(tema_app.adatta(STILE))
+
+    def changeEvent(self, e):
+        # tema o grandezza delle scritte cambiati: la finestra li segue subito
+        if e.type() in (QEvent.Type.ApplicationPaletteChange, QEvent.Type.ApplicationFontChange) and hasattr(self, "pagine"):
+            QTimer.singleShot(0, self.colora)
+        super().changeEvent(e)
+
+    def aggiungi(self, titolo, sotto, cose):
+        interno = QWidget(); interno.setObjectName("pagina")
+        v = QVBoxLayout(interno); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(12)
+        for c in cose: v.addWidget(c)
+        v.addStretch()
+        s = QScrollArea(); s.setWidgetResizable(True); s.setWidget(interno); s.viewport().setAutoFillBackground(False)
+        interno.setAutoFillBackground(False)
+        self.pagine.addWidget(s); self.nomi.append((titolo, sotto))
+
+    def mostra(self, i):
+        self.pagine.setCurrentIndex(i)
+        self.titolo.setText(self.nomi[i][0]); self.sottotitolo.setText(self.nomi[i][1])
+        self.indietro.setVisible(i > 0)
+        self.avanti.setText("Inizia" if i == len(self.nomi) - 1 else "Avanti")
+        if self.nomi[i][0] == "Internet": self.cerca_reti()
+
+    def vai(self, passo):
+        i = self.pagine.currentIndex() + passo
+        if i >= len(self.nomi): self.close()
+        else: self.mostra(max(i, 0))
+
+    def in_fondo(self, cosa, fatto):
+        l = Lavoro(cosa, self); self.lavori.append(l); l.finito.connect(fatto); l.start()
+
+    # -------------------------------------------------------- pagine
+    def pagina_inizio(self):
+        cose = []
+        if LIVE:
+            cose.append(riquadro("Stai provando SofiOS dalla chiavetta",
+                scritta("Per installarlo sul computer apri il menu e scegli «Installa SofiOS». Se il sistema chiede una password, è «live»."),
+                riga(bottone("Ho dimenticato la password", lambda: avvia("/usr/local/bin/sofios-password-dimenticata")))))
+        else:
+            cose.append(riquadro("Aggiornamenti", scritta(
+                "SofiOS controlla da solo e ti avvisa quando c'è qualcosa di nuovo. Installi tu da «Aggiorna SofiOS», nel menu.")))
+        cose.append(riquadro("Programmi", scritta(
+            "Apri il menu (il logo in alto a sinistra) per trovare i programmi. Con «SoStore» puoi installarne altri.")))
+        cose.append(scritta("Premi «Avanti»: poche domande, e puoi saltarle tutte.", "sotto"))
+        return cose
+
+    def pagina_wifi(self):
+        self.lista_reti = QComboBox(); self.chiave = QLineEdit(); self.chiave.setEchoMode(QLineEdit.EchoMode.Password)
+        self.chiave.setPlaceholderText("Password della rete (se la chiede)")
+        self.stato_rete = scritta("")
+        return [riquadro("Reti Wi-Fi", self.lista_reti, self.chiave,
+                         riga(bottone("Collegati", self.collega), bottone("Cerca di nuovo", self.cerca_reti)), self.stato_rete)]
+
+    def cerca_reti(self):
+        self.stato_rete.setText("Cerco le reti…")
+        def fatto(r):
+            r = r if isinstance(r, list) else []
+            self.lista_reti.clear()
+            for x in r:
+                self.lista_reti.addItem("%s  ·  %d%%%s" % (x["nome"], x["segnale"], "  ·  collegata" if x["usata"] else ""), x["nome"])
+            self.stato_rete.setText("" if r else ("Sei già collegato." if P.in_rete() else "Non vedo reti Wi-Fi."))
+        self.in_fondo(P.reti, fatto)
+
+    def collega(self):
+        nome = self.lista_reti.currentData()
+        if not nome: return
+        password = self.chiave.text(); self.stato_rete.setText("Mi collego…")
+        def fatto(ok):
+            if ok is True: self.chiave.clear(); self.stato_rete.setText("Collegato a %s." % nome)
+            else: self.stato_rete.setText("Non sono riuscito. Controlla la password e riprova.")
+        self.in_fondo(lambda: P.collegati(nome, password), fatto)
+
+    def pagina_aspetto(self):
+        attuale = P.grandezza()
+        tasti = [bottone(n, lambda p=p: self.scritte(p)) for n, p in P.GRANDEZZE]
+        self.stato_scritte = scritta("Adesso: " + next((n for n, p in P.GRANDEZZE if p == attuale), "Normale"))
+        orari = P.tema_auto()
+        self.da = []
+        ore = []
+        for testo, predefinito in (("Chiaro dalle", orari[0] if orari else "0700"), ("scuro dalle", orari[1] if orari else "1900")):
+            ore.append(scritta(testo)); q = QTimeEdit(QTime.fromString(predefinito, "HHmm")); q.setDisplayFormat("HH:mm")
+            q.setMinimumWidth(80); ore.append(q); self.da.append(q)
+        self.stato_tema = scritta("Automatico acceso." if orari else "")
+        return [riquadro("Grandezza delle scritte", riga(*tasti), self.stato_scritte),
+                riquadro("Chiaro o scuro", riga(bottone("Chiaro", lambda: self.tema("chiaro")), bottone("Scuro", lambda: self.tema("scuro")),
+                                                 bottone("Automatico", lambda: self.tema("auto"))), riga(*ore), self.stato_tema),
+                self.sera]
+
+    def scritte(self, punti):
+        P.imposta_grandezza(punti)
+        self.stato_scritte.setText("Adesso: " + next(n for n, p in P.GRANDEZZE if p == punti))
+        QTimer.singleShot(800, self.colora)
+
+    def tema(self, nome):
+        da, a = (q.time().toString("HHmm") for q in self.da)
+        if nome == "auto" and da == a: self.stato_tema.setText("Scegli due orari diversi."); return
+        self.stato_tema.setText("Cambio…")
+        def fatto(_):
+            self.stato_tema.setText("Automatico acceso." if nome == "auto" else ""); self.colora()
+        self.in_fondo(lambda: P.scegli_tema(nome, da, a), fatto)
+
+    def pagina_cose(self):
+        self.stato_copia = scritta("")
+        self.tasto_copia = bottone("Scegli la cartella e copia", self.porta)
+        return [riquadro("1. Sul vecchio computer", scritta(
+                    "Copia su una chiavetta o un disco le cartelle Documenti, Immagini e Desktop. "
+                    "I file che stanno solo su OneDrive o iCloud vanno prima scaricati, altrimenti non ci sono.")),
+                riquadro("2. Qui", scritta("Collega la chiavetta, poi scegli la cartella dove hai copiato tutto. "
+                    "I file vanno in «Dal vecchio computer», senza sovrascrivere niente."), riga(self.tasto_copia), self.stato_copia),
+                riquadro("Preferiti", scritta("Sul vecchio browser scegli «Esporta preferiti» e salva il file sulla chiavetta. "
+                    "Qui apri Firefox, premi Ctrl+Maiusc+O, poi «Importa e salva» → «Importa segnalibri da HTML»."),
+                    riga(bottone("Apri Firefox", lambda: avvia("firefox-esr")))),
+                riquadro("Password", scritta("Esporta le password in un file .csv, poi importalo nella Cassaforte: «Altro» → «Importa password»."),
+                    riga(bottone("Apri la Cassaforte", lambda: avvia("/usr/local/bin/sofios-password"))))]
+
+    def porta(self):
+        d = QFileDialog.getExistingDirectory(self, "Scegli la cartella sulla chiavetta o sul disco",
+                                             "/media/" + os.environ.get("USER", ""))
+        if not d: return
+        self.tasto_copia.setEnabled(False); self.stato_copia.setText("Copio… non togliere la chiavetta.")
+        def fatto(r):
+            self.tasto_copia.setEnabled(True)
+            if isinstance(r, ValueError): self.stato_copia.setText(str(r))
+            elif isinstance(r, Exception): self.stato_copia.setText("Non sono riuscito a leggere la cartella.")
+            else: self.stato_copia.setText("Fatto: %d file copiati.%s" % (r[0], " %d non si sono potuti copiare." % r[1] if r[1] else ""))
+        self.in_fondo(lambda: P.copia(d), fatto)
+
+    def pagina_impronta(self):
+        return [riquadro("Il tuo computer ha un lettore di impronte", scritta(
+            "Si apre la pagina Utenti: scegli il tuo nome e poi «Configura autenticazione tramite impronta digitale»."),
+            riga(bottone("Aggiungi l'impronta", lambda: avvia("kcmshell6", "kcm_users"))))]
+
+    def pagina_passi(self):
+        fatti = P.passi_fatti()
+        if P.in_rete(): fatti.add("internet"); P.segna_passo("internet", True)
+        cose = []
+        for chiave, testo, comando in (("internet", "Internet", ("systemsettings", "kcm_networkmanagement")),
+                                       ("posta", "Posta", ("thunderbird",)),
+                                       ("backup", "Backup", ("/usr/local/bin/sofios-backup",)),
+                                       ("tablet", "Tablet", ("/usr/local/bin/sofios-dispositivi",))):
+            c = QCheckBox(testo); c.setChecked(chiave in fatti)
+            c.toggled.connect(lambda si, k=chiave: P.segna_passo(k, si))
+            h = QHBoxLayout(); h.addWidget(c); h.addStretch(); h.addWidget(bottone("Apri", lambda x=comando: avvia(*x)))
+            cose.append(riquadro(None, h))
+        return cose
+
+    def pagina_dove(self):
+        return [riquadro(t, scritta(x)) for t, x in (
+            ("Cercare file e programmi", "Premi Alt+Spazio e scrivi."),
+            ("Ultime cose copiate", "Tasto Windows + V."),
+            ("Ingrandire lo schermo", "Tasto Windows e il segno più; con il meno torna indietro."),
+            ("Emoji", "Tasto Windows + punto."),
+            ("Impostazioni, spegnere, programmi", "Nel menu: il logo in alto a sinistra."),
+            ("Se qualcosa non va", "Apri «Assistenza» dal menu."))]
 
     def closeEvent(self, e):
         # chiusa con «Inizia» o con la X: non si mostra piu', a meno che la casella sia spuntata
         self.sera.salva()
+        for l in self.lavori: l.wait(60000)
         if not self.ancora.isChecked():
             try:
                 os.makedirs(os.path.dirname(FLAG), exist_ok=True); open(FLAG, "w").close()
@@ -178,7 +360,8 @@ def main():
     app.setApplicationName("SofiOS"); app.setDesktopFileName("sofios-benvenuto")
     w = Benvenuto()
     if os.environ.get("SOFIOS_FOTO"):
-        w.show(); app.processEvents(); w.grab().save(os.environ["SOFIOS_FOTO"]); return 0
+        w.show(); w.mostra(int(os.environ.get("SOFIOS_PAGINA", "0"))); app.processEvents()
+        w.grab().save(os.environ["SOFIOS_FOTO"]); return 0
     w.show()
     return app.exec()
 

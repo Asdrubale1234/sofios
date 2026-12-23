@@ -1,0 +1,10 @@
+[Unit]
+Description=Controlla se e il momento di passare a chiaro o scuro
+
+[Timer]
+OnStartupSec=30
+OnCalendar=*:0/1
+AccuracySec=5
+
+[Install]
+WantedBy=timers.target

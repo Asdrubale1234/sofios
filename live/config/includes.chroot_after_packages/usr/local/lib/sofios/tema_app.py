@@ -112,10 +112,23 @@ def finestra_stampa(stampante, genitore, titolo, semplice=False):
         QTimer.singleShot(0, lambda: scrivi(elenco.currentText()))     # l'elenco delle stampanti si riempie all'apertura
     return d
 
+def _scala():
+    """quanto sono state ingrandite le scritte (10 punti = normale)"""
+    try:
+        from PyQt6.QtWidgets import QApplication
+        punti = QApplication.font().pointSizeF()
+        return min(max(punti / 10.0, 1.0), 1.4) if QApplication.instance() else 1.0
+    except Exception:
+        return 1.0
+
+def _ingrandisci(stile, quanto):
+    """le scritte delle nostre finestre sono in pixel: seguono la grandezza scelta"""
+    return re.sub(r"(font-size\s*:\s*)(\d+)(px)", lambda m: "%s%d%s" % (m.group(1), round(int(m.group(2)) * quanto), m.group(3)), stile)
+
 def adatta(stile):
     italiano()
     chiaro = _chiaro()
-    stile = _morbidi(stile)
+    stile = _ingrandisci(_morbidi(stile), _scala())
     if "{" not in stile:      # stile di un solo elemento (senza selettore): si adatta allo stesso modo, altrimenti nel tema chiaro resta bianco su bianco
         return _blocco("*{" + stile, chiaro)[2:]
     return "}".join(_blocco(b, chiaro) for b in stile.split("}"))

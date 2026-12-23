@@ -1,0 +1,29 @@
+#!/usr/bin/python3
+# Chiaro/scuro automatico (scelto nel Benvenuto): cambia tema solo al passaggio dell'orario,
+# cosi' una scelta fatta a mano resta fino al passaggio dopo. --subito applica adesso.
+import os, sys, time
+sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios"))
+import benvenuto_passi as P
+
+def quale(chiaro_da, scuro_da, ora):
+    if chiaro_da <= scuro_da: return "chiaro" if chiaro_da <= ora < scuro_da else "scuro"
+    return "scuro" if scuro_da <= ora < chiaro_da else "chiaro"
+
+def main():
+    orari = P.tema_auto()
+    stato = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "sofios-tema-orario")
+    if not orari:
+        if os.path.exists(stato): os.remove(stato)
+        return
+    adesso = quale(orari[0], orari[1], time.strftime("%H%M"))
+    try:
+        with open(stato) as f: prima = f.read()
+    except OSError:
+        prima = ""
+    if "--subito" not in sys.argv and prima == adesso: return
+    P.applica_tema(adesso)
+    os.makedirs(os.path.dirname(stato), exist_ok=True)
+    with open(stato, "w") as f: f.write(adesso)
+
+if __name__ == "__main__":
+    main()
