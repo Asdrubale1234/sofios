@@ -44,6 +44,9 @@ kwriteconfig6 --file /etc/xdg/kdeglobals --group "KDE Control Module Restriction
 # "KDE Connect" nelle Impostazioni: il telefono si collega dall'app "Collega telefono"
 kwriteconfig6 --file /etc/xdg/kdeglobals --group "KDE Control Module Restrictions" --key kcm_kdeconnect false 2>/dev/null || \
  printf 'kcm_kdeconnect=false\n' >> /etc/xdg/kdeglobals
+# Spazio dei file scritto in GB come sul telefono (2 = unità metriche, 1 GB = 1000 MB), non in GiB
+kwriteconfig6 --file /etc/xdg/kdeglobals --group Locale --key BinaryUnitDialect 2 2>/dev/null || \
+ printf '\n[Locale]\nBinaryUnitDialect=2\n' >> /etc/xdg/kdeglobals
 echo "SOFIOS: kdeglobals:"; cat /etc/xdg/kdeglobals
 
 # Niente portafogli KDE per tutti gli utenti
