@@ -8,3 +8,12 @@ done
 sudo update-desktop-database /usr/local/share/applications
 kbuildsycoca6 --noincremental >/dev/null 2>&1
 echo "### pred testo=$(xdg-mime query default text/plain) pdf=$(xdg-mime query default application/pdf)"
+# Indagine: da dove KDE legge il programma dei file di testo
+echo "### diag XDG_CONFIG_DIRS=$XDG_CONFIG_DIRS"
+for f in $(find /etc /usr/share /usr/local/share "$HOME/.config" "$HOME/.local/share" -name '*mimeapps.list' 2>/dev/null); do
+    echo "### diag file $f: $(grep -h '^text/plain' "$f" | tr '\n' ' ')"
+done
+prova() { kbuildsycoca6 --noincremental >/dev/null 2>&1; echo "### diag $1: $(xdg-mime query default text/plain)"; }
+prova adesso
+printf '[Default Applications]\ntext/plain=org.kde.kwrite.desktop;\n' | sudo tee /etc/xdg/kde-mimeapps.list >/dev/null
+prova con-kde-mimeapps
