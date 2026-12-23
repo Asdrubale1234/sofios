@@ -1,0 +1,71 @@
+== Dispositivo
+modello: sdk_gphone64_x86_64
+Android: 14 (API 34)
+schermo: Physical size: 2560x1600
+Package com.google.android.apps.nexuslauncher new state: disabled-user
+== Installazione (SofiOS e un FINTO Fully, solo per la prova)
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+== Imposto SofiOS come schermata iniziale
+schermata iniziale scelta: it.sofilabs.sofios
+foto: A000-benvenuto-1.png
+tocco «Avanti» in 1280 1280
+foto: A000b-benvenuto-2.png
+tocco «Avanti» in 1280 1280
+foto: A000c-benvenuto-3.png
+tocco «Inizia» in 1280 1280
+foto: A00-scelta-scuro-chiaro.png
+tocco «Scuro» in 1074 844
+foto: A01-scelta-assistenti.png
+tocco «Perplexity» in 1279 1197
+foto: A02-assistente-scelto.png
+tocco «Continua» in 1879 1327
+== A. Prima di toccare Casa: SofiOS non apre niente da solo
+in primo piano: topResumedActivity=ActivityRecord{c84eef0 u0 it.sofilabs.sofios/.MainActivity t13}
+foto: A-prima-di-toccare-casa.png
+== A2. Tocco Casa: si apre Fully (e da ora parte sempre da solo)
+tocco «Casa» in 780 1450
+foto: A2-casa-aperta.png
+== B. Chiudo Casa (tasto Indietro): sotto trovo SofiOS, con il puntino verde
+in primo piano: topResumedActivity=ActivityRecord{c84eef0 u0 it.sofilabs.sofios/.MainActivity t13}
+foto: B-schermata-iniziale.png
+== B2. Luma: un tocco fa comparire la X (e apre la casella); la X la toglie, l'icona nella barra la rimette
+tocco «Luma» in 2285 1112
+foto: B2-sofi-con-x.png
+tocco «Nascondi Luma» in 2408 204
+foto: B3-sofi-tolta.png
+tocco «Mostra o nascondi Luma» in 1780 1450
+foto: B5-sofi-rimessa.png
+== C. Tasto Home non riapre Casa
+in primo piano: topResumedActivity=ActivityRecord{c84eef0 u0 it.sofilabs.sofios/.MainActivity t13}
+foto: C-tasto-home.png
+== M. Migrazione: una nota della versione 0.1 deve finire nella Cartella SofiOS comune
+tocco «Note» in 1180 1450
+migrazione: la nota vecchia è nella Cartella SofiOS (e l'originale è rimasto)
+foto: M1-nota-migrata.png
+== N. Note: scrivo, seconda nota, chiudo e riapro, elimino
+tocco «Note» in 1180 1450
+foto: N1-note-vuota.png
+elemento attivo all'apertura delle Note: text="Scrivi qui la tua nota…" class="android.widget.EditText" 
+tocco «Scrivi qui la tua nota…» in 1546 466
+foto: N2-prima-nota.png
+file sul tablet dopo la prima nota:
+/sdcard/SofiOS/Note/nota-20261223-132928.txt: Spesa del sabato
+tocco «Nuova nota» in 290 660
+foto: N3-due-note.png
+file sul tablet dopo la seconda nota:
+/sdcard/SofiOS/Note/nota-20261223-132928.txt: Spesa del sabato
+/sdcard/SofiOS/Note/nota-20261223-132949.txt: Chiamare Luca
+tocco «Note» in 1180 1450
+foto: N4-dopo-chiusura-e-riapertura.png
+tocco «Spesa del sabato» in 290 347
+foto: N5-riaperta-la-prima-nota.png
+tocco «Elimina nota» in 290 1516
+foto: N6-conferma-eliminazione.png
+tocco «Sì» in 1736 901
+foto: N7-dopo-eliminazione.png
+file sul tablet dopo l'eliminazione:
+/sdcard/SofiOS/Note/nota-20261223-132949.txt: Chiamare Luca
+== prova breve: mi fermo dopo le Note
