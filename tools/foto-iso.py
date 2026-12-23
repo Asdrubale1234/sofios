@@ -154,7 +154,7 @@ try:
             comando(f"sh /mnt/prova.sh {passo}", attesa); foto("disturbare-" + passo)
         comando("sh /mnt/prova.sh diario", 14); foto("disturbare-diario")
         comando("sofios-nondisturbare", 12); foto("disturbare-finestra"); tasti("alt-f4"); time.sleep(3)
-        comando("sh /mnt/prova.sh spegni", 20); foto("disturbare-spento")
+        comando("sh /mnt/prova.sh spegni", 55); foto("disturbare-spento")
         for r in open(os.path.join(out, "seriale.txt"), errors="ignore"):
             if "### dnd" in r or "disturbare" in r.lower(): L("seriale:", r.strip()[:300])
         raise SystemExit(0)

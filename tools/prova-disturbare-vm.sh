@@ -25,5 +25,6 @@ case "$1" in
      journalctl --user -u sofios-nondisturbare --no-pager -n 25 | sed 's/^/### dnd diario /'
     echo "### dnd processi: $(pgrep -af 'dbus-monitor|disturbare' | tr '\n' ';')" ;;
   spegni) echo '{}' > "$C/non-disturbare.json"; sleep 8; stato spento
+    sleep 30; stato spento-dopo-38s   # KDE può metterci di più a togliere il divieto
     ;;
 esac
