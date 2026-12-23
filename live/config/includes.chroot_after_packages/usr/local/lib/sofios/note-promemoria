@@ -1,0 +1,8 @@
+#!/usr/bin/python3
+# Avvisa quando arriva il promemoria di una nota. Lo chiama un timer ogni minuto.
+import subprocess, sys
+sys.path.insert(0, "/usr/local/lib/sofios")
+import cartella_sofios as CS
+import note_motore as M
+for _nome, titolo in M.scaduti(CS.NOTE):
+    subprocess.run(["notify-send", "-a", "Note", "-i", "sofios-note", "-u", "critical", "Promemoria", titolo], check=False)

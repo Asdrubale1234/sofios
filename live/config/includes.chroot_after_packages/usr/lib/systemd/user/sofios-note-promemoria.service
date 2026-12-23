@@ -1,0 +1,6 @@
+[Unit]
+Description=Promemoria delle Note di SofiOS
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/sofios/note-promemoria

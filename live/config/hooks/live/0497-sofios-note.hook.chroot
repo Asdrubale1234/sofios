@@ -1,0 +1,4 @@
+#!/bin/sh
+set -e
+chmod 755 /usr/local/lib/sofios/note-promemoria
+systemctl --global enable sofios-note-promemoria.timer

@@ -5,13 +5,15 @@ sys.path.insert(0, "/usr/local/lib/sofios")
 import tema_app
 import luma
 from sofios_info import bottone_informazioni
-from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtCore import Qt, QTimer, QDateTime, QEvent
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (QApplication, QWidget, QListWidget, QListWidgetItem, QPlainTextEdit,
-                             QPushButton, QHBoxLayout, QVBoxLayout, QLabel, QMessageBox)
+                             QPushButton, QHBoxLayout, QVBoxLayout, QLabel, QMessageBox,
+                             QLineEdit, QMenu, QDateTimeEdit, QDialog, QDialogButtonBox)
 
 import glob, shutil
 import cartella_sofios as CS
+import note_motore as M
 CARTELLA = CS.NOTE
 LOGO = os.environ.get("SOFIOS_LOGO", "/usr/share/sofios/logo.png")
 STILE = """
@@ -20,6 +22,7 @@ QLabel#titolo { color: #ffffff; font-size: 18px; font-weight: 700; }
 QListWidget { background: #12365a; border: none; border-radius: 12px; color: #e6f1ff; font-size: 13px; padding: 6px; outline: 0; }
 QListWidget::item { padding: 9px 10px; border-radius: 8px; }
 QListWidget::item:selected { background: #1e6fa8; color: #ffffff; }
+QLineEdit, QDateTimeEdit { background: #12365a; border: none; border-radius: 10px; color: #e6f1ff; padding: 8px 10px; }
 QPlainTextEdit { background: #12365a; border: none; border-radius: 12px; color: #e6f1ff; font-size: 14px; padding: 14px; selection-background-color: #1e6fa8; }
 QPushButton { background: #ffd479; color: #0b2740; border: none; border-radius: 10px; padding: 9px 16px; font-size: 13px; font-weight: 700; }
 QPushButton:hover { background: #ffe19e; }
@@ -40,9 +43,12 @@ class Note(QWidget):
         radice = QHBoxLayout(self); radice.setContentsMargins(20, 18, 20, 18); radice.setSpacing(16)
         sx = QVBoxLayout(); sx.setSpacing(10)
         t = QLabel("Note"); t.setObjectName("titolo"); sx.addWidget(t)
+        self.cerca = QLineEdit(); self.cerca.setPlaceholderText("Cerca nelle note…"); self.cerca.setClearButtonEnabled(True)
+        self.cerca.textChanged.connect(lambda: (self.salva(), self.carica(scegli=self.corrente))); sx.addWidget(self.cerca)
         self.elenco = QListWidget(); self.elenco.setFixedWidth(250); sx.addWidget(self.elenco, 1)
         nuova = QPushButton("Nuova nota"); nuova.clicked.connect(self.nuova); sx.addWidget(nuova)
         cancella = QPushButton("Elimina nota"); cancella.setObjectName("vuoto"); cancella.clicked.connect(self.elimina); sx.addWidget(cancella)
+        cest = QPushButton("Cestino"); cest.setObjectName("vuoto"); cest.clicked.connect(self.apri_cestino); sx.addWidget(cest)
         sx.addWidget(bottone_informazioni(self, "Note", "Le tue note, salvate da sole nella cartella Note."))
         radice.addLayout(sx)
         self.testo = QPlainTextEdit(); self.testo.setPlaceholderText("Scrivi qui la tua nota…")
@@ -55,6 +61,12 @@ class Note(QWidget):
         av.addLayout(rb); self.avviso.hide(); dx.addWidget(self.avviso)
         self.vuota = QWidget(); hv = QHBoxLayout(self.vuota); hv.setContentsMargins(0, 0, 0, 0); hv.setSpacing(14)
         hv.addWidget(luma.etichetta("note")); tv = QLabel("Nessuna nota qui.\nScrivi la prima: si salva da sola."); tv.setObjectName("sottotitolo"); hv.addWidget(tv, 1)
+        sopra = QHBoxLayout()
+        for testo, azione in (("Fissa in alto", self.fissa), ("Casella", self.casella), ("Promemoria", self.promemoria), ("Versioni di prima", self.versioni)):
+            b = QPushButton(testo); b.setObjectName("vuoto"); b.clicked.connect(azione); sopra.addWidget(b)
+            if azione == self.fissa: self.b_fissa = b
+        sopra.addStretch(1); dx.addLayout(sopra)
+        self.testo.viewport().installEventFilter(self)
         dx.addWidget(self.vuota); dx.addWidget(self.testo, 1)
         self.testo.textChanged.connect(lambda: self.vuota.setVisible(not self.testo.toPlainText().strip()))
         radice.addLayout(dx, 1)
@@ -66,20 +78,25 @@ class Note(QWidget):
 
     def percorsi(self):
         f = [os.path.join(CARTELLA, n) for n in os.listdir(CARTELLA) if n.endswith(".txt") and ".sync-conflict-" not in n]
-        return sorted(f, key=os.path.getmtime, reverse=True)
+        fisse = M.fissate(CARTELLA)
+        return sorted(f, key=lambda p: (os.path.basename(p) in fisse, os.path.getmtime(p)), reverse=True)
 
     def carica(self, scegli=None):
         self.elenco.blockSignals(True); self.elenco.clear()
         for p in self.percorsi():
             try: tx = open(p, encoding="utf-8").read()
             except OSError: continue
-            it = QListWidgetItem(titolo_di(tx, p)); it.setData(Qt.ItemDataRole.UserRole, p); self.elenco.addItem(it)
+            if self.cerca.text().strip().casefold() not in tx.casefold(): continue
+            it = QListWidgetItem(self.etichetta_di(tx, p)); it.setData(Qt.ItemDataRole.UserRole, p); self.elenco.addItem(it)
         self.elenco.blockSignals(False)
         if self.elenco.count():
             riga = 0
             for i in range(self.elenco.count()):
                 if self.elenco.item(i).data(Qt.ItemDataRole.UserRole) == scegli: riga = i
             self.elenco.setCurrentRow(riga); self.apri(self.elenco.currentItem(), None)
+        else:
+            self.corrente = None; self.salvato = None
+            self.testo.blockSignals(True); self.testo.clear(); self.testo.blockSignals(False)
 
     def apri(self, it, _):
         if it is None: return
@@ -88,7 +105,82 @@ class Note(QWidget):
         try: self.salvato = open(self.corrente, encoding="utf-8").read()
         except OSError: self.salvato = ""
         self.testo.blockSignals(True); self.testo.setPlainText(self.salvato); self.testo.blockSignals(False)
+        self.b_fissa.setText("Non fissare" if os.path.basename(self.corrente) in M.fissate(CARTELLA) else "Fissa in alto")
         self.controlla_conflitto()
+
+    def etichetta_di(self, testo, percorso):
+        return ("📌 " if os.path.basename(percorso) in M.fissate(CARTELLA) else "") + titolo_di(testo, percorso)
+
+    def fissa(self):
+        if not self.corrente: return
+        self.salva(); nome = os.path.basename(self.corrente)
+        M.fissa(CARTELLA, nome, nome not in M.fissate(CARTELLA)); self.carica(scegli=self.corrente)
+
+    def _cambia_riga(self, cursore, azione):
+        cursore.movePosition(cursore.MoveOperation.StartOfBlock)
+        cursore.movePosition(cursore.MoveOperation.EndOfBlock, cursore.MoveMode.KeepAnchor)
+        cursore.insertText(azione(cursore.selectedText()))
+
+    def casella(self):
+        if self.corrente: self._cambia_riga(self.testo.textCursor(), M.casella); self.testo.setFocus()
+
+    def eventFilter(self, o, e):
+        """un clic sul quadratino all'inizio della riga mette o toglie la spunta"""
+        if e.type() == QEvent.Type.MouseButtonRelease and e.button() == Qt.MouseButton.LeftButton:
+            c = self.testo.cursorForPosition(e.position().toPoint())
+            if c.positionInBlock() <= 1 and c.block().text().startswith((M.VUOTA, M.PIENA)):
+                self._cambia_riga(c, M.spunta); return True
+        return super().eventFilter(o, e)
+
+    def promemoria(self):
+        if not self.corrente: return
+        self.salva(); nome = os.path.basename(self.corrente); quando = M.promemoria(CARTELLA).get(nome)
+        d = QDialog(self); d.setWindowTitle("Promemoria"); v = QVBoxLayout(d); v.addWidget(QLabel("Quando ti devo avvisare?"))
+        campo = QDateTimeEdit(QDateTime.fromSecsSinceEpoch(quando) if quando else QDateTime.currentDateTime().addSecs(3600))
+        campo.setDisplayFormat("dd/MM/yyyy HH:mm"); campo.setCalendarPopup(True); v.addWidget(campo)
+        tasti = QDialogButtonBox()
+        tasti.addButton("Avvisami", QDialogButtonBox.ButtonRole.AcceptRole).clicked.connect(d.accept)
+        if quando: tasti.addButton("Togli", QDialogButtonBox.ButtonRole.DestructiveRole).clicked.connect(lambda: d.done(2))
+        tasti.addButton("Annulla", QDialogButtonBox.ButtonRole.RejectRole).clicked.connect(d.reject); v.addWidget(tasti)
+        esito = d.exec()
+        if esito == 1: M.metti_promemoria(CARTELLA, nome, campo.dateTime().toSecsSinceEpoch())
+        elif esito == 2: M.metti_promemoria(CARTELLA, nome, None)
+
+    def _scegli(self, titolo, voci, tasto):
+        """finestrella con un elenco; restituisce il valore scelto o None"""
+        d = QDialog(self); d.setWindowTitle(titolo); d.resize(420, 320); v = QVBoxLayout(d); l = QListWidget()
+        for scritta, valore in voci:
+            it = QListWidgetItem(scritta); it.setData(Qt.ItemDataRole.UserRole, valore); l.addItem(it)
+        v.addWidget(l); l.setCurrentRow(0); l.itemDoubleClicked.connect(lambda _: d.accept())
+        b = QPushButton(tasto); b.clicked.connect(d.accept); v.addWidget(b)
+        return l.currentItem().data(Qt.ItemDataRole.UserRole) if d.exec() and l.currentItem() else None
+
+    def apri_cestino(self):
+        M.svuota_vecchie(CARTELLA)
+        voci = []
+        for p in M.cestino(CARTELLA):
+            try: tx = open(p, encoding="utf-8").read()
+            except OSError: continue
+            voci.append(("%s  (eliminata il %s)" % (titolo_di(tx, p), time.strftime("%d/%m", time.localtime(os.path.getmtime(p)))), p))
+        if not voci:
+            QMessageBox.information(self, "Cestino", "Il cestino è vuoto. Le note eliminate restano qui 30 giorni."); return
+        p = self._scegli("Cestino (le note restano 30 giorni)", voci, "Riporta tra le note")
+        if p: self.salva(); self.carica(scegli=M.ripristina(CARTELLA, p))
+
+    def versioni(self):
+        if not self.corrente: return
+        self.salva()
+        voci = []
+        for quando, p in M.versioni(CARTELLA, self.corrente):
+            try: tx = open(p, encoding="utf-8").read()
+            except OSError: continue
+            voci.append(("%s — %s" % (time.strftime("%d/%m alle %H:%M", time.localtime(quando)), " ".join(tx.split())[:60]), tx))
+        if not voci:
+            QMessageBox.information(self, "Versioni di prima", "Di questa nota non ci sono ancora versioni precedenti."); return
+        tx = self._scegli("Versioni di prima", voci, "Torna a questa")
+        if tx is not None:
+            M.conserva_versione(CARTELLA, self.corrente, self.testo.toPlainText(), subito=True)
+            self.testo.setPlainText(tx); self.salva()
 
     # ---- due versioni della stessa nota (modificata su due dispositivi senza rete) ----
     def conflitti_di(self, percorso):
@@ -151,6 +243,8 @@ class Note(QWidget):
         if not self.corrente: return
         testo = self.testo.toPlainText()
         if testo == getattr(self, "salvato", None): return
+        try: M.conserva_versione(CARTELLA, self.corrente, self.salvato or "")
+        except OSError: pass
         tmp = self.corrente + ".tmp"
         try:
             with open(tmp, "w", encoding="utf-8") as f: f.write(testo); f.flush(); os.fsync(f.fileno())
@@ -159,10 +253,11 @@ class Note(QWidget):
             QMessageBox.warning(self, "Note", "Non riesco a salvare la nota. Controlla che il disco non sia pieno."); return
         self.salvato = testo
         it = self.voce_di(self.corrente)
-        if it: it.setText(titolo_di(testo, self.corrente))
+        if it: it.setText(self.etichetta_di(testo, self.corrente))
 
     def nuova(self):
         self.salva()
+        if self.cerca.text(): self.cerca.clear()
         if self.corrente and not self.testo.toPlainText().strip():   # c'e' gia' una nota vuota: si usa quella
             self.testo.setFocus(); return
         base = time.strftime("nota-%Y%m%d-%H%M%S"); n = 1; p = None
@@ -176,9 +271,10 @@ class Note(QWidget):
 
     def elimina(self):
         if not self.corrente: return
-        if QMessageBox.question(self, "Elimina nota", "Vuoi eliminare questa nota?") == QMessageBox.StandardButton.Yes:
-            try: os.remove(self.corrente)
-            except OSError: pass
+        if QMessageBox.question(self, "Elimina nota", "Vuoi eliminare questa nota? Resta nel cestino 30 giorni.") == QMessageBox.StandardButton.Yes:
+            self.salva()
+            try: M.nel_cestino(CARTELLA, self.corrente)
+            except OSError: QMessageBox.warning(self, "Note", "Non riesco a eliminare la nota."); return
             self.corrente = None; self.salvato = None; self.carica()
             if self.elenco.count() == 0: self.nuova()
 
@@ -188,6 +284,7 @@ class Note(QWidget):
 def main():
     app = QApplication(sys.argv); app.setApplicationName("Note"); app.setDesktopFileName("sofios-note")
     messaggio = CS.migra()      # copia le note di prima nella cartella SofiOS (mai sposta, mai cancella)
+    os.makedirs(CARTELLA, exist_ok=True); M.svuota_vecchie(CARTELLA)
     w = Note()
     if os.environ.get("SOFIOS_FOTO"):
         w.show(); app.processEvents(); w.grab().save(os.environ["SOFIOS_FOTO"]); return 0
