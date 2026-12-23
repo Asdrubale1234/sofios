@@ -1,5 +1,7 @@
 #!/bin/sh
 # Prova nella macchina virtuale di «Non disturbare». Si lancia a passi: $1 = prepara | primo | secondo | spegni
+# tutto quello che scrive esce dalla porta seriale (i comandi di Alt+F2 non conoscono le pipe)
+if [ -z "$SERIALE" ]; then SERIALE=1 sh "$0" "$@" 2>&1 | sudo tee /dev/ttyS0 >/dev/null; exit 0; fi
 C="$HOME/.config/sofios"; mkdir -p "$C"
 stato() {
     echo "### dnd $1 servizio=$(systemctl --user is-active sofios-nondisturbare) inibito=$(busctl --user get-property org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications Inhibited 2>&1)"
@@ -11,6 +13,8 @@ case "$1" in
     sleep 8; stato acceso ;;
   primo) (sleep 4; notify-send -a Prova "Sconosciuto" "Questo NON deve comparire") & ;;
   secondo) (sleep 4; notify-send -a Prova "Mario Rossi" "Ciao, questo deve comparire") & ;;
+  diario) stato dopo; journalctl --user -u sofios-nondisturbare --no-pager -n 25 | sed 's/^/### dnd diario /'
+    echo "### dnd processi: $(pgrep -af 'busctl|disturbare' | tr '\n' ';')" ;;
   spegni) echo '{}' > "$C/non-disturbare.json"; sleep 8; stato spento
-    journalctl --user -u sofios-nondisturbare --no-pager -n 15 ;;
+    ;;
 esac

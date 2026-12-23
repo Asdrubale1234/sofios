@@ -27,11 +27,14 @@ def ascolta():
     while True:
         try:
             p = subprocess.Popen(MONITOR, stdout=subprocess.PIPE, text=True)
+            print("in ascolto", file=sys.stderr, flush=True)
             for riga in p.stdout:
                 r = da_far_passare(riga, D.leggi(), dt.datetime.now())
                 if r:
+                    print("avviso di una persona scelta: lo faccio passare", file=sys.stderr, flush=True)
                     subprocess.run(["notify-send", "-u", "critical", "-a", "Non disturbare", "-i", "avatar-default",
                                     "-h", f"string:{SEGNO}:1", "--", r[0], r[1]], timeout=10, check=False)
+            print("ascolto finito, codice", p.wait(), file=sys.stderr, flush=True)
         except Exception as e:
             print("ascolto:", e, file=sys.stderr)
         time.sleep(10)

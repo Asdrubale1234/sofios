@@ -151,9 +151,10 @@ try:
         def comando(c, attesa):
             tasti("alt-f2"); time.sleep(3); scrivi(c); time.sleep(2); tasti("ret"); time.sleep(attesa)
         for passo, attesa in (("prepara", 25), ("primo", 8), ("secondo", 9)):
-            comando(f"sh /mnt/prova.sh {passo} 2>&1 | sudo tee /dev/ttyS0", attesa); foto("disturbare-" + passo)
+            comando(f"sh /mnt/prova.sh {passo}", attesa); foto("disturbare-" + passo)
+        comando("sh /mnt/prova.sh diario", 10)
         comando("sofios-nondisturbare", 12); foto("disturbare-finestra"); tasti("alt-f4"); time.sleep(3)
-        comando("sh /mnt/prova.sh spegni 2>&1 | sudo tee /dev/ttyS0", 20); foto("disturbare-spento")
+        comando("sh /mnt/prova.sh spegni", 20); foto("disturbare-spento")
         for r in open(os.path.join(out, "seriale.txt"), errors="ignore"):
             if "### dnd" in r or "disturbare" in r.lower(): L("seriale:", r.strip()[:300])
         raise SystemExit(0)
