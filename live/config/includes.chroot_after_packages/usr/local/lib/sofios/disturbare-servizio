@@ -1,24 +1,33 @@
 #!/usr/bin/python3
 # Servizio di «Non disturbare»: segue gli orari e fa passare gli avvisi delle persone scelte.
-import datetime as dt, json, os, subprocess, sys, threading, time
+import datetime as dt, os, re, subprocess, sys, threading, time
 sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios"))
 import disturbare as D
 
 SEGNO = "x-sofios-passato"
-# stdbuf: senza, il monitor può trattenere le righe invece di passarle subito
-MONITOR = ["stdbuf", "-oL", "busctl", "--user", "--json=short",
-           "--match=type='method_call',interface='org.freedesktop.Notifications',member='Notify'", "monitor"]
+# dbus-monitor scrive ogni messaggio a righe e lo consegna subito (busctl su SofiOS non consegnava niente)
+MONITOR = ["dbus-monitor", "--session",
+           "type='method_call',interface='org.freedesktop.Notifications',member='Notify'"]
 
-def da_far_passare(riga, c, quando):
-    """data una riga del monitor D-Bus, (titolo, testo) se l'avviso va rimandato come urgente"""
-    try:
-        m = json.loads(riga)
-        if m.get("member") != "Notify":
-            return None
-        _app, _id, _icona, titolo, testo, _azioni, extra, _durata = m["payload"]["data"]
-    except (ValueError, KeyError, TypeError):
+def messaggi(righe):
+    """raccoglie le righe di dbus-monitor: un testo per ogni avviso, completo quando arriva la durata (int32)"""
+    blocco = None
+    for riga in righe:
+        if riga.startswith("method call "):
+            blocco = [] if "member=Notify" in riga else None
+        elif blocco is not None:
+            blocco.append(riga)
+            if re.match(r"   int32 -?\d+$", riga.rstrip("\n")):
+                yield "".join(blocco); blocco = None
+
+def da_far_passare(blocco, c, quando):
+    """(titolo, testo) se l'avviso va rimandato come urgente"""
+    # le stringhe non rientrate oltre sono, in ordine: programma, icona, titolo, testo
+    stringhe = re.findall(r'^   string "(.*?)"$', blocco, re.M | re.S)
+    if len(stringhe) < 4:
         return None
-    if SEGNO in extra or extra.get("urgency", {}).get("data") == 2:      # già urgente: passa da solo
+    titolo, testo = stringhe[2], stringhe[3]
+    if f'string "{SEGNO}"' in blocco or re.search(r'string "urgency"\s+variant\s+byte 2\b', blocco):   # già urgente: passa da solo
         return None
     if not D.attivo(c, quando) or not D.persona_nel_titolo(c, titolo, quando):
         return None
@@ -29,8 +38,8 @@ def ascolta():
         try:
             p = subprocess.Popen(MONITOR, stdout=subprocess.PIPE, text=True)
             print("in ascolto", file=sys.stderr, flush=True)
-            for riga in p.stdout:
-                r = da_far_passare(riga, D.leggi(), dt.datetime.now())
+            for blocco in messaggi(p.stdout):
+                r = da_far_passare(blocco, D.leggi(), dt.datetime.now())
                 if r:
                     print("avviso di una persona scelta: lo faccio passare", file=sys.stderr, flush=True)
                     subprocess.run(["notify-send", "-u", "critical", "-a", "Non disturbare", "-i", "avatar-default",

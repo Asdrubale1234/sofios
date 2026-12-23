@@ -48,8 +48,9 @@ time.sleep(1); m.terminate()
 """
 subprocess.run(["dbus-run-session", "--", sys.executable, "-c", prova], timeout=40)
 righe = open(d + "/monitor").read().splitlines()
-passati = [r for r in (S["da_far_passare"](x, c, alle(12)) for x in righe) if r]
-controlla(f"dal monitor D-Bus vero passa solo la persona scelta ({len(righe)} righe)", passati == [("Mario Rossi", "ciao")])
+blocchi = list(S["messaggi"](x + "\n" for x in righe))
+passati = [r for r in (S["da_far_passare"](x, c, alle(12)) for x in blocchi) if r]
+controlla(f"dal monitor D-Bus vero passa solo la persona scelta ({len(blocchi)} avvisi letti)", passati == [("Mario Rossi", "ciao")])
 
 from PyQt6.QtCore import QTime
 from PyQt6.QtWidgets import QApplication, QCheckBox
