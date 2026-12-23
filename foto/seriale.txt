@@ -1,0 +1,569 @@
+[2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;042;160t[2J[001;001H[2J[001;001H[8;056;240t[2J[001;001HBdsDxe: loading Boot0002 "UEFI QEMU DVD-ROM QM00005 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x2,0xFFFF,0x0)
+BdsDxe: starting Boot0002 "UEFI QEMU DVD-ROM QM00005 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x2,0xFFFF,0x0)
+DIAG: servizio avviato 11:44:40
+=== RAPPORTO +70 11:45:50 virt=kvm uid=1000 ===
+--- sessioni
+1 1000 sofios seat0 1224 user    tty2 no -
+2 1000 sofios -     1232 manager -    no -
+--- pannelli
+s "2"
+--- look and feel
+/etc/xdg/kdeglobals:DefaultDarkLookAndFeel=org.sofios.desktop
+/etc/xdg/kdeglobals:DefaultLightLookAndFeel=org.sofios.light
+/etc/xdg/kdeglobals:LookAndFeelPackage=org.sofios.desktop
+org.sofios.desktop  org.sofios.light
+--- config live
+totale 92
+drwxr-xr-x  9 sofios sofios   580 23 dic 11.45 .
+drwx------ 15 sofios sofios   460 23 dic 11.44 ..
+drwx------  2 sofios sofios    60 23 dic 11.44 dconf
+drwxrwxr-x  2 sofios sofios   100 23 dic 11.44 gtk-3.0
+drwxrwxr-x  2 sofios sofios   100 23 dic 11.44 gtk-4.0
+-rw-rw-r--  1 sofios sofios    51 23 dic 11.44 gtkrc
+-rw-rw-r--  1 sofios sofios    86 23 dic 11.44 gtkrc-2.0
+-rw-------  1 sofios sofios   123 23 dic 11.44 kactivitymanagerdrc
+-rw-------  1 sofios sofios   407 23 dic 11.44 kactivitymanagerd-statsrc
+-rw-------  1 sofios sofios  2074 23 dic 11.44 kconf_updaterc
+-rw-------  1 sofios sofios    43 23 dic 11.44 kded5rc
+drwxrwxr-x  2 sofios sofios   140 23 dic 11.44 kdedefaults
+-rw-------  1 sofios sofios  3060 23 dic 11.44 kdeglobals
+drwxrwxr-x  2 sofios sofios    60 23 dic 11.44 kde.org
+-rw-------  1 sofios sofios 14442 23 dic 11.44 kglobalshortcutsrc
+-rw-------  1 sofios sofios   103 23 dic 11.44 ktimezonedrc
+-rw-r--r--  1 sofios sofios    39 23 dic 11.44 kwalletrc
+-rw-rw-r--  1 sofios sofios  1514 23 dic 11.44 kwinoutputconfig.json
+-rw-------  1 sofios sofios   250 23 dic 11.44 kwinrc
+-rw-------  1 sofios sofios    27 23 dic 11.44 plasma-localerc
+-rw-------  1 sofios sofios  4321 23 dic 11.44 plasma-org.kde.plasma.desktop-appletsrc
+-rw-------  1 sofios sofios  1701 23 dic 11.44 plasmashellrc
+-rw-------  1 sofios sofios    51 23 dic 11.44 powermanagementprofilesrc
+drwx------  2 sofios sofios    60 23 dic 11.44 pulse
+-rw-rw-r--  1 sofios sofios     0 23 dic 11.45 sofios-pannelli-fatto
+-rw-rw-r--  1 sofios sofios  1077 23 dic 11.44 Trolltech.conf
+-rw-r--r--  1 sofios sofios   360 23 dic 11.44 user-dirs.dirs
+-rw-r--r--  1 sofios sofios     6 23 dic 11.44 user-dirs.locale
+drwxrwxr-x  2 sofios sofios    60 23 dic 11.44 xsettingsd
+--- appletsrc
+[Containments][1]
+formfactor=0
+lastScreen=0
+location=0
+plugin=org.kde.plasma.folder
+plugin=org.sofios.mascotte
+[Containments][18]
+formfactor=2
+lastScreen=0
+location=4
+plugin=org.kde.panel
+plugin=org.kde.plasma.icontasks
+[Containments][3]
+formfactor=2
+lastScreen=0
+location=3
+plugin=org.kde.panel
+plugin=org.kde.plasma.digitalclock
+plugin=org.kde.plasma.kickoff
+plugin=org.kde.plasma.panelspacer
+plugin=org.kde.plasma.systemtray
+[Containments][7]
+formfactor=2
+lastScreen=-1
+location=3
+plugin=org.kde.plasma.private.systemtray
+plugin=org.kde.plasma.clipboard
+plugin=org.kde.plasma.devicenotifier
+plugin=org.kde.plasma.keyboardlayout
+plugin=org.kde.plasma.manage-inputmethod
+plugin=org.kde.plasma.notifications
+plugin=org.kde.plasma.printmanager
+plugin=org.kde.plasma.volume
+plugin=org.kde.plasma.battery
+plugin=org.kde.plasma.brightness
+plugin=org.kde.plasma.networkmanagement
+plugin=org.kde.kscreen
+plugin=org.kde.plasma.cameraindicator
+--- sofios-pannelli
+11:44:51 avvio
+11:45:06 pannelli trovati: s "2"
+--- blocco schermo
+[Greeter]
+WallpaperPlugin=org.kde.image
+
+[Greeter][Wallpaper][org.kde.image][General]
+Image=file:///usr/share/wallpapers/SofiOS
+
+[Daemon]
+Autolock=false
+LockOnResume=false
+inactive
+--- journal plasmashell
+dic 23 11:44:27 sofios kernel: Command line: BOOT_IMAGE=/live/vmlinuz-6.12.118+deb13-amd64 boot=live components quiet splash locales=it_IT.UTF-8 keyboard-layouts=it timezone=Europe/Rome username=sofios hostname=sofios user-fullname=SofiOS findiso=
+dic 23 11:44:27 sofios kernel: Kernel command line: BOOT_IMAGE=/live/vmlinuz-6.12.118+deb13-amd64 boot=live components quiet splash locales=it_IT.UTF-8 keyboard-layouts=it timezone=Europe/Rome username=sofios hostname=sofios user-fullname=SofiOS findiso=
+dic 23 11:44:27 sofios kernel: Unknown kernel command line parameters "components splash boot=live locales=it_IT.UTF-8 keyboard-layouts=it timezone=Europe/Rome username=sofios user-fullname=SofiOS findiso=", will be passed to user space.
+dic 23 11:44:27 sofios kernel:     keyboard-layouts=it
+dic 23 11:44:44 sofios kwin_wayland_wrapper[1341]: kwin_core: Failed to open drm node: ""
+dic 23 11:44:45 sofios kwin_wayland_wrapper[1341]: kwin_wayland_drm: Failed to create framebuffer: Argomento non valido
+dic 23 11:44:46 sofios kwin_wayland_wrapper[1391]: EGL setup failed, disabling glamor
+dic 23 11:44:46 sofios kwin_wayland_wrapper[1391]: Failed to initialize glamor, falling back to sw
+dic 23 11:44:46 sofios kwin_wayland_wrapper[1412]: Errors from xkbcomp are not fatal to the X server
+dic 23 11:44:47 sofios systemd[1232]: Starting plasma-plasmashell.service - KDE Plasma Workspace...
+dic 23 11:44:48 sofios plasmashell[1452]: libEGL warning: pci id for fd 14: 1234:1111, driver (null)
+dic 23 11:44:48 sofios plasmashell[1452]: pci id for fd 15: 1234:1111, driver (null)
+dic 23 11:44:48 sofios plasmashell[1452]: kmsro: driver missing
+dic 23 11:44:48 sofios plasmashell[1452]: libEGL warning: egl: failed to create dri2 screen
+dic 23 11:44:48 sofios plasmashell[1452]: pci id for fd 15: 1234:1111, driver (null)
+dic 23 11:44:48 sofios plasmashell[1452]: kmsro: driver missing
+dic 23 11:44:48 sofios plasmashell[1452]: libEGL warning: egl: failed to create dri2 screen
+dic 23 11:44:48 sofios dbus-daemon[1273]: [session uid=1000 pid=1273 pidfd=5] Activating via systemd: service name='org.kde.ActivityManager' unit='plasma-kactivitymanagerd.service' requested by ':1.27' (uid=1000 pid=1452 comm="/usr/bin/plasmashell --no-respawn")
+dic 23 11:44:48 sofios systemd[1232]: Started plasma-plasmashell.service - KDE Plasma Workspace.
+dic 23 11:44:49 sofios NetworkManager[1095]: <info>  [1798022689.4675] agent-manager: agent[b8b0d3bdf0947729,:1.36/org.kde.plasma.networkmanagement/1000]: agent registered
+dic 23 11:44:49 sofios plasmashell[1452]: kf.plasma.quick: Applet preload policy set to 1
+dic 23 11:44:49 sofios plasmashell[1452]: file:///usr/share/plasma/plasmoids/org.kde.desktopcontainment/contents/ui/main.qml:178:25: QML FolderViewDropArea (parent or ancestor of QQuickLayoutAttached): Binding loop detected for property "minimumWidth":
+dic 23 11:44:49 sofios plasmashell[1452]: file:///usr/share/plasma/plasmoids/org.kde.desktopcontainment/contents/ui/main.qml:201:9
+dic 23 11:44:50 sofios plasmashell[1452]: Toolbox not loading, toolbox package is either invalid or disabled.
+dic 23 11:44:50 sofios systemd[1232]: Starting app-org.kde.plasma\x2dfallback\x2dsession\x2drestore@autostart.service - Plasma Session Restore...
+dic 23 11:44:51 sofios systemd[1232]: Started app-org.kde.plasma\x2dfallback\x2dsession\x2drestore@autostart.service - Plasma Session Restore.
+dic 23 11:44:52 sofios plasmashell[1452]: This plugin does not support setting window opacity
+dic 23 11:44:52 sofios plasmashell[1452]: file:///usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/main.qml:310:13: QML Image: Cannot open: file:///usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/start-here-kde-symbolic
+dic 23 11:44:52 sofios plasmashell[1452]: org.kde.plasma.kicker: Entry is not valid "org.kde.kontact.desktop" 0x558da0c2eb90
+dic 23 11:44:52 sofios plasmashell[1452]: org.kde.plasma.kicker: Entry is not valid "org.kde.discover.desktop" 0x558da0c13bb0
+dic 23 11:44:52 sofios plasmashell[1452]: file:///usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/main.qml:310:13: QML Image: Cannot open: file:///usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/sofios-logo
+dic 23 11:44:55 sofios plasmashell[1452]: This plugin does not support setting window opacity
+dic 23 11:44:56 sofios plasmashell[1452]: kde.plasmashell: Activity added twice "2631b079-8a95-456c-b4d8-bdfc97e23b43"
+dic 23 11:44:57 sofios plasmashell[1452]: Process "cat $HOME/.cache/sofios/sofi-stato 2>/dev/null" already running. Pid: 1630
+dic 23 11:44:57 sofios plasmashell[1452]: org.kde.plasma.kicker: Entry is not valid "org.kde.kontact.desktop" 0x558d9f4cbff0
+dic 23 11:44:57 sofios plasmashell[1452]: org.kde.plasma.kicker: Entry is not valid "org.kde.discover.desktop" 0x558d9f4cbff0
+dic 23 11:44:57 sofios plasmashell[1452]: org.kde.plasma.kicker: Entry is not valid "org.kde.kontact.desktop" 0x558d9f4cbff0
+dic 23 11:44:57 sofios plasmashell[1452]: org.kde.plasma.kicker: Entry is not valid "org.kde.discover.desktop" 0x558d9f4cbff0
+dic 23 11:44:57 sofios plasmashell[1452]: org.kde.pulseaudio: No object for name "auto_null.monitor"
+dic 23 11:45:16 sofios kwin_wayland_wrapper[1341]: kwin_wayland_drm: Failed to create framebuffer: Argomento non valido
+=== FINE RAPPORTO +70 ===
+=== RAPPORTO +90 11:47:20 virt=kvm uid=1000 ===
+--- sessioni
+1 1000 sofios seat0 1224 user    tty2 no -
+2 1000 sofios -     1232 manager -    no -
+--- pannelli
+s "2"
+--- look and feel
+/etc/xdg/kdeglobals:DefaultDarkLookAndFeel=org.sofios.desktop
+/etc/xdg/kdeglobals:DefaultLightLookAndFeel=org.sofios.light
+/etc/xdg/kdeglobals:LookAndFeelPackage=org.sofios.desktop
+org.sofios.desktop  org.sofios.light
+--- config live
+totale 92
+drwxr-xr-x  9 sofios sofios   580 23 dic 11.45 .
+drwx------ 15 sofios sofios   460 23 dic 11.44 ..
+drwx------  2 sofios sofios    60 23 dic 11.44 dconf
+drwxrwxr-x  2 sofios sofios   100 23 dic 11.44 gtk-3.0
+drwxrwxr-x  2 sofios sofios   100 23 dic 11.44 gtk-4.0
+-rw-rw-r--  1 sofios sofios    51 23 dic 11.44 gtkrc
+-rw-rw-r--  1 sofios sofios    86 23 dic 11.44 gtkrc-2.0
+-rw-------  1 sofios sofios   123 23 dic 11.44 kactivitymanagerdrc
+-rw-------  1 sofios sofios   407 23 dic 11.44 kactivitymanagerd-statsrc
+-rw-------  1 sofios sofios  2074 23 dic 11.44 kconf_updaterc
+-rw-------  1 sofios sofios    43 23 dic 11.44 kded5rc
+drwxrwxr-x  2 sofios sofios   140 23 dic 11.44 kdedefaults
+-rw-------  1 sofios sofios  3060 23 dic 11.44 kdeglobals
+drwxrwxr-x  2 sofios sofios    60 23 dic 11.44 kde.org
+-rw-------  1 sofios sofios 14442 23 dic 11.44 kglobalshortcutsrc
+-rw-------  1 sofios sofios   103 23 dic 11.44 ktimezonedrc
+-rw-r--r--  1 sofios sofios    39 23 dic 11.44 kwalletrc
+-rw-rw-r--  1 sofios sofios  1514 23 dic 11.44 kwinoutputconfig.json
+-rw-------  1 sofios sofios   250 23 dic 11.44 kwinrc
+-rw-------  1 sofios sofios    27 23 dic 11.44 plasma-localerc
+-rw-------  1 sofios sofios  4321 23 dic 11.44 plasma-org.kde.plasma.desktop-appletsrc
+-rw-------  1 sofios sofios  1701 23 dic 11.44 plasmashellrc
+-rw-------  1 sofios sofios    51 23 dic 11.44 powermanagementprofilesrc
+drwx------  2 sofios sofios    60 23 dic 11.44 pulse
+-rw-rw-r--  1 sofios sofios     0 23 dic 11.45 sofios-pannelli-fatto
+-rw-rw-r--  1 sofios sofios  1077 23 dic 11.44 Trolltech.conf
+-rw-r--r--  1 sofios sofios   360 23 dic 11.44 user-dirs.dirs
+-rw-r--r--  1 sofios sofios     6 23 dic 11.44 user-dirs.locale
+drwxrwxr-x  2 sofios sofios    60 23 dic 11.44 xsettingsd
+--- appletsrc
+[Containments][1]
+formfactor=0
+lastScreen=0
+location=0
+plugin=org.kde.plasma.folder
+plugin=org.sofios.mascotte
+[Containments][18]
+formfactor=2
+lastScreen=0
+location=4
+plugin=org.kde.panel
+plugin=org.kde.plasma.icontasks
+[Containments][3]
+formfactor=2
+lastScreen=0
+location=3
+plugin=org.kde.panel
+plugin=org.kde.plasma.digitalclock
+plugin=org.kde.plasma.kickoff
+plugin=org.kde.plasma.panelspacer
+plugin=org.kde.plasma.systemtray
+[Containments][7]
+formfactor=2
+lastScreen=-1
+location=3
+plugin=org.kde.plasma.private.systemtray
+plugin=org.kde.plasma.clipboard
+plugin=org.kde.plasma.devicenotifier
+plugin=org.kde.plasma.keyboardlayout
+plugin=org.kde.plasma.manage-inputmethod
+plugin=org.kde.plasma.notifications
+plugin=org.kde.plasma.printmanager
+plugin=org.kde.plasma.volume
+plugin=org.kde.plasma.battery
+plugin=org.kde.plasma.brightness
+plugin=org.kde.plasma.networkmanagement
+plugin=org.kde.kscreen
+plugin=org.kde.plasma.cameraindicator
+--- sofios-pannelli
+11:44:51 avvio
+11:45:06 pannelli trovati: s "2"
+--- blocco schermo
+[Greeter]
+WallpaperPlugin=org.kde.image
+
+[Greeter][Wallpaper][org.kde.image][General]
+Image=file:///usr/share/wallpapers/SofiOS
+
+[Daemon]
+Autolock=false
+LockOnResume=false
+inactive
+--- journal plasmashell
+dic 23 11:44:27 sofios kernel: Command line: BOOT_IMAGE=/live/vmlinuz-6.12.118+deb13-amd64 boot=live components quiet splash locales=it_IT.UTF-8 keyboard-layouts=it timezone=Europe/Rome username=sofios hostname=sofios user-fullname=SofiOS findiso=
+dic 23 11:44:27 sofios kernel: Kernel command line: BOOT_IMAGE=/live/vmlinuz-6.12.118+deb13-amd64 boot=live components quiet splash locales=it_IT.UTF-8 keyboard-layouts=it timezone=Europe/Rome username=sofios hostname=sofios user-fullname=SofiOS findiso=
+dic 23 11:44:27 sofios kernel: Unknown kernel command line parameters "components splash boot=live locales=it_IT.UTF-8 keyboard-layouts=it timezone=Europe/Rome username=sofios user-fullname=SofiOS findiso=", will be passed to user space.
+dic 23 11:44:27 sofios kernel:     keyboard-layouts=it
+dic 23 11:44:44 sofios kwin_wayland_wrapper[1341]: kwin_core: Failed to open drm node: ""
+dic 23 11:44:45 sofios kwin_wayland_wrapper[1341]: kwin_wayland_drm: Failed to create framebuffer: Argomento non valido
+dic 23 11:44:46 sofios kwin_wayland_wrapper[1391]: EGL setup failed, disabling glamor
+dic 23 11:44:46 sofios kwin_wayland_wrapper[1391]: Failed to initialize glamor, falling back to sw
+dic 23 11:44:46 sofios kwin_wayland_wrapper[1412]: Errors from xkbcomp are not fatal to the X server
+dic 23 11:44:47 sofios systemd[1232]: Starting plasma-plasmashell.service - KDE Plasma Workspace...
+dic 23 11:44:48 sofios plasmashell[1452]: libEGL warning: pci id for fd 14: 1234:1111, driver (null)
+dic 23 11:44:48 sofios plasmashell[1452]: pci id for fd 15: 1234:1111, driver (null)
+dic 23 11:44:48 sofios plasmashell[1452]: kmsro: driver missing
+dic 23 11:44:48 sofios plasmashell[1452]: libEGL warning: egl: failed to create dri2 screen
+dic 23 11:44:48 sofios plasmashell[1452]: pci id for fd 15: 1234:1111, driver (null)
+dic 23 11:44:48 sofios plasmashell[1452]: kmsro: driver missing
+dic 23 11:44:48 sofios plasmashell[1452]: libEGL warning: egl: failed to create dri2 screen
+dic 23 11:44:48 sofios dbus-daemon[1273]: [session uid=1000 pid=1273 pidfd=5] Activating via systemd: service name='org.kde.ActivityManager' unit='plasma-kactivitymanagerd.service' requested by ':1.27' (uid=1000 pid=1452 comm="/usr/bin/plasmashell --no-respawn")
+dic 23 11:44:48 sofios systemd[1232]: Started plasma-plasmashell.service - KDE Plasma Workspace.
+dic 23 11:44:49 sofios NetworkManager[1095]: <info>  [1798022689.4675] agent-manager: agent[b8b0d3bdf0947729,:1.36/org.kde.plasma.networkmanagement/1000]: agent registered
+dic 23 11:44:49 sofios plasmashell[1452]: kf.plasma.quick: Applet preload policy set to 1
+dic 23 11:44:49 sofios plasmashell[1452]: file:///usr/share/plasma/plasmoids/org.kde.desktopcontainment/contents/ui/main.qml:178:25: QML FolderViewDropArea (parent or ancestor of QQuickLayoutAttached): Binding loop detected for property "minimumWidth":
+dic 23 11:44:49 sofios plasmashell[1452]: file:///usr/share/plasma/plasmoids/org.kde.desktopcontainment/contents/ui/main.qml:201:9
+dic 23 11:44:50 sofios plasmashell[1452]: Toolbox not loading, toolbox package is either invalid or disabled.
+dic 23 11:44:50 sofios systemd[1232]: Starting app-org.kde.plasma\x2dfallback\x2dsession\x2drestore@autostart.service - Plasma Session Restore...
+dic 23 11:44:51 sofios systemd[1232]: Started app-org.kde.plasma\x2dfallback\x2dsession\x2drestore@autostart.service - Plasma Session Restore.
+dic 23 11:44:52 sofios plasmashell[1452]: This plugin does not support setting window opacity
+dic 23 11:44:52 sofios plasmashell[1452]: file:///usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/main.qml:310:13: QML Image: Cannot open: file:///usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/start-here-kde-symbolic
+dic 23 11:44:52 sofios plasmashell[1452]: org.kde.plasma.kicker: Entry is not valid "org.kde.kontact.desktop" 0x558da0c2eb90
+dic 23 11:44:52 sofios plasmashell[1452]: org.kde.plasma.kicker: Entry is not valid "org.kde.discover.desktop" 0x558da0c13bb0
+dic 23 11:44:52 sofios plasmashell[1452]: file:///usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/main.qml:310:13: QML Image: Cannot open: file:///usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/sofios-logo
+dic 23 11:44:55 sofios plasmashell[1452]: This plugin does not support setting window opacity
+dic 23 11:44:56 sofios plasmashell[1452]: kde.plasmashell: Activity added twice "2631b079-8a95-456c-b4d8-bdfc97e23b43"
+dic 23 11:44:57 sofios plasmashell[1452]: Process "cat $HOME/.cache/sofios/sofi-stato 2>/dev/null" already running. Pid: 1630
+dic 23 11:44:57 sofios plasmashell[1452]: org.kde.plasma.kicker: Entry is not valid "org.kde.kontact.desktop" 0x558d9f4cbff0
+dic 23 11:44:57 sofios plasmashell[1452]: org.kde.plasma.kicker: Entry is not valid "org.kde.discover.desktop" 0x558d9f4cbff0
+dic 23 11:44:57 sofios plasmashell[1452]: org.kde.plasma.kicker: Entry is not valid "org.kde.kontact.desktop" 0x558d9f4cbff0
+dic 23 11:44:57 sofios plasmashell[1452]: org.kde.plasma.kicker: Entry is not valid "org.kde.discover.desktop" 0x558d9f4cbff0
+dic 23 11:44:57 sofios plasmashell[1452]: org.kde.pulseaudio: No object for name "auto_null.monitor"
+dic 23 11:45:16 sofios kwin_wayland_wrapper[1341]: kwin_wayland_drm: Failed to create framebuffer: Argomento non valido
+=== FINE RAPPORTO +90 ===
+=== RAPPORTO +150 11:49:51 virt=kvm uid=1000 ===
+--- sessioni
+1 1000 sofios seat0 1224 user    tty2 no -
+2 1000 sofios -     1232 manager -    no -
+--- pannelli
+s "2"
+--- look and feel
+/etc/xdg/kdeglobals:DefaultDarkLookAndFeel=org.sofios.desktop
+/etc/xdg/kdeglobals:DefaultLightLookAndFeel=org.sofios.light
+/etc/xdg/kdeglobals:LookAndFeelPackage=org.sofios.desktop
+org.sofios.desktop  org.sofios.light
+--- config live
+totale 92
+drwxr-xr-x  9 sofios sofios   580 23 dic 11.45 .
+drwx------ 15 sofios sofios   460 23 dic 11.44 ..
+drwx------  2 sofios sofios    60 23 dic 11.44 dconf
+drwxrwxr-x  2 sofios sofios   100 23 dic 11.44 gtk-3.0
+drwxrwxr-x  2 sofios sofios   100 23 dic 11.44 gtk-4.0
+-rw-rw-r--  1 sofios sofios    51 23 dic 11.44 gtkrc
+-rw-rw-r--  1 sofios sofios    86 23 dic 11.44 gtkrc-2.0
+-rw-------  1 sofios sofios   123 23 dic 11.44 kactivitymanagerdrc
+-rw-------  1 sofios sofios   407 23 dic 11.44 kactivitymanagerd-statsrc
+-rw-------  1 sofios sofios  2074 23 dic 11.44 kconf_updaterc
+-rw-------  1 sofios sofios    43 23 dic 11.44 kded5rc
+drwxrwxr-x  2 sofios sofios   140 23 dic 11.44 kdedefaults
+-rw-------  1 sofios sofios  3060 23 dic 11.44 kdeglobals
+drwxrwxr-x  2 sofios sofios    60 23 dic 11.44 kde.org
+-rw-------  1 sofios sofios 14442 23 dic 11.44 kglobalshortcutsrc
+-rw-------  1 sofios sofios   103 23 dic 11.44 ktimezonedrc
+-rw-r--r--  1 sofios sofios    39 23 dic 11.44 kwalletrc
+-rw-rw-r--  1 sofios sofios  1514 23 dic 11.44 kwinoutputconfig.json
+-rw-------  1 sofios sofios   250 23 dic 11.44 kwinrc
+-rw-------  1 sofios sofios    27 23 dic 11.44 plasma-localerc
+-rw-------  1 sofios sofios  4321 23 dic 11.44 plasma-org.kde.plasma.desktop-appletsrc
+-rw-------  1 sofios sofios  1701 23 dic 11.44 plasmashellrc
+-rw-------  1 sofios sofios    51 23 dic 11.44 powermanagementprofilesrc
+drwx------  2 sofios sofios    60 23 dic 11.44 pulse
+-rw-rw-r--  1 sofios sofios     0 23 dic 11.45 sofios-pannelli-fatto
+-rw-rw-r--  1 sofios sofios  1077 23 dic 11.44 Trolltech.conf
+-rw-r--r--  1 sofios sofios   360 23 dic 11.44 user-dirs.dirs
+-rw-r--r--  1 sofios sofios     6 23 dic 11.44 user-dirs.locale
+drwxrwxr-x  2 sofios sofios    60 23 dic 11.44 xsettingsd
+--- appletsrc
+[Containments][1]
+formfactor=0
+lastScreen=0
+location=0
+plugin=org.kde.plasma.folder
+plugin=org.sofios.mascotte
+[Containments][18]
+formfactor=2
+lastScreen=0
+location=4
+plugin=org.kde.panel
+plugin=org.kde.plasma.icontasks
+[Containments][3]
+formfactor=2
+lastScreen=0
+location=3
+plugin=org.kde.panel
+plugin=org.kde.plasma.digitalclock
+plugin=org.kde.plasma.kickoff
+plugin=org.kde.plasma.panelspacer
+plugin=org.kde.plasma.systemtray
+[Containments][7]
+formfactor=2
+lastScreen=-1
+location=3
+plugin=org.kde.plasma.private.systemtray
+plugin=org.kde.plasma.clipboard
+plugin=org.kde.plasma.devicenotifier
+plugin=org.kde.plasma.keyboardlayout
+plugin=org.kde.plasma.manage-inputmethod
+plugin=org.kde.plasma.notifications
+plugin=org.kde.plasma.printmanager
+plugin=org.kde.plasma.volume
+plugin=org.kde.plasma.battery
+plugin=org.kde.plasma.brightness
+plugin=org.kde.plasma.networkmanagement
+plugin=org.kde.kscreen
+plugin=org.kde.plasma.cameraindicator
+--- sofios-pannelli
+11:44:51 avvio
+11:45:06 pannelli trovati: s "2"
+--- blocco schermo
+[Greeter]
+WallpaperPlugin=org.kde.image
+
+[Greeter][Wallpaper][org.kde.image][General]
+Image=file:///usr/share/wallpapers/SofiOS
+
+[Daemon]
+Autolock=false
+LockOnResume=false
+inactive
+--- journal plasmashell
+dic 23 11:44:27 sofios kernel: Command line: BOOT_IMAGE=/live/vmlinuz-6.12.118+deb13-amd64 boot=live components quiet splash locales=it_IT.UTF-8 keyboard-layouts=it timezone=Europe/Rome username=sofios hostname=sofios user-fullname=SofiOS findiso=
+dic 23 11:44:27 sofios kernel: Kernel command line: BOOT_IMAGE=/live/vmlinuz-6.12.118+deb13-amd64 boot=live components quiet splash locales=it_IT.UTF-8 keyboard-layouts=it timezone=Europe/Rome username=sofios hostname=sofios user-fullname=SofiOS findiso=
+dic 23 11:44:27 sofios kernel: Unknown kernel command line parameters "components splash boot=live locales=it_IT.UTF-8 keyboard-layouts=it timezone=Europe/Rome username=sofios user-fullname=SofiOS findiso=", will be passed to user space.
+dic 23 11:44:27 sofios kernel:     keyboard-layouts=it
+dic 23 11:44:44 sofios kwin_wayland_wrapper[1341]: kwin_core: Failed to open drm node: ""
+dic 23 11:44:45 sofios kwin_wayland_wrapper[1341]: kwin_wayland_drm: Failed to create framebuffer: Argomento non valido
+dic 23 11:44:46 sofios kwin_wayland_wrapper[1391]: EGL setup failed, disabling glamor
+dic 23 11:44:46 sofios kwin_wayland_wrapper[1391]: Failed to initialize glamor, falling back to sw
+dic 23 11:44:46 sofios kwin_wayland_wrapper[1412]: Errors from xkbcomp are not fatal to the X server
+dic 23 11:44:47 sofios systemd[1232]: Starting plasma-plasmashell.service - KDE Plasma Workspace...
+dic 23 11:44:48 sofios plasmashell[1452]: libEGL warning: pci id for fd 14: 1234:1111, driver (null)
+dic 23 11:44:48 sofios plasmashell[1452]: pci id for fd 15: 1234:1111, driver (null)
+dic 23 11:44:48 sofios plasmashell[1452]: kmsro: driver missing
+dic 23 11:44:48 sofios plasmashell[1452]: libEGL warning: egl: failed to create dri2 screen
+dic 23 11:44:48 sofios plasmashell[1452]: pci id for fd 15: 1234:1111, driver (null)
+dic 23 11:44:48 sofios plasmashell[1452]: kmsro: driver missing
+dic 23 11:44:48 sofios plasmashell[1452]: libEGL warning: egl: failed to create dri2 screen
+dic 23 11:44:48 sofios dbus-daemon[1273]: [session uid=1000 pid=1273 pidfd=5] Activating via systemd: service name='org.kde.ActivityManager' unit='plasma-kactivitymanagerd.service' requested by ':1.27' (uid=1000 pid=1452 comm="/usr/bin/plasmashell --no-respawn")
+dic 23 11:44:48 sofios systemd[1232]: Started plasma-plasmashell.service - KDE Plasma Workspace.
+dic 23 11:44:49 sofios NetworkManager[1095]: <info>  [1798022689.4675] agent-manager: agent[b8b0d3bdf0947729,:1.36/org.kde.plasma.networkmanagement/1000]: agent registered
+dic 23 11:44:49 sofios plasmashell[1452]: kf.plasma.quick: Applet preload policy set to 1
+dic 23 11:44:49 sofios plasmashell[1452]: file:///usr/share/plasma/plasmoids/org.kde.desktopcontainment/contents/ui/main.qml:178:25: QML FolderViewDropArea (parent or ancestor of QQuickLayoutAttached): Binding loop detected for property "minimumWidth":
+dic 23 11:44:49 sofios plasmashell[1452]: file:///usr/share/plasma/plasmoids/org.kde.desktopcontainment/contents/ui/main.qml:201:9
+dic 23 11:44:50 sofios plasmashell[1452]: Toolbox not loading, toolbox package is either invalid or disabled.
+dic 23 11:44:50 sofios systemd[1232]: Starting app-org.kde.plasma\x2dfallback\x2dsession\x2drestore@autostart.service - Plasma Session Restore...
+dic 23 11:44:51 sofios systemd[1232]: Started app-org.kde.plasma\x2dfallback\x2dsession\x2drestore@autostart.service - Plasma Session Restore.
+dic 23 11:44:52 sofios plasmashell[1452]: This plugin does not support setting window opacity
+dic 23 11:44:52 sofios plasmashell[1452]: file:///usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/main.qml:310:13: QML Image: Cannot open: file:///usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/start-here-kde-symbolic
+dic 23 11:44:52 sofios plasmashell[1452]: org.kde.plasma.kicker: Entry is not valid "org.kde.kontact.desktop" 0x558da0c2eb90
+dic 23 11:44:52 sofios plasmashell[1452]: org.kde.plasma.kicker: Entry is not valid "org.kde.discover.desktop" 0x558da0c13bb0
+dic 23 11:44:52 sofios plasmashell[1452]: file:///usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/main.qml:310:13: QML Image: Cannot open: file:///usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/sofios-logo
+dic 23 11:44:55 sofios plasmashell[1452]: This plugin does not support setting window opacity
+dic 23 11:44:56 sofios plasmashell[1452]: kde.plasmashell: Activity added twice "2631b079-8a95-456c-b4d8-bdfc97e23b43"
+dic 23 11:44:57 sofios plasmashell[1452]: Process "cat $HOME/.cache/sofios/sofi-stato 2>/dev/null" already running. Pid: 1630
+dic 23 11:44:57 sofios plasmashell[1452]: org.kde.plasma.kicker: Entry is not valid "org.kde.kontact.desktop" 0x558d9f4cbff0
+dic 23 11:44:57 sofios plasmashell[1452]: org.kde.plasma.kicker: Entry is not valid "org.kde.discover.desktop" 0x558d9f4cbff0
+dic 23 11:44:57 sofios plasmashell[1452]: org.kde.plasma.kicker: Entry is not valid "org.kde.kontact.desktop" 0x558d9f4cbff0
+dic 23 11:44:57 sofios plasmashell[1452]: org.kde.plasma.kicker: Entry is not valid "org.kde.discover.desktop" 0x558d9f4cbff0
+dic 23 11:44:57 sofios plasmashell[1452]: org.kde.pulseaudio: No object for name "auto_null.monitor"
+dic 23 11:45:16 sofios kwin_wayland_wrapper[1341]: kwin_wayland_drm: Failed to create framebuffer: Argomento non valido
+=== FINE RAPPORTO +150 ===
+=== RAPPORTO +120 11:51:51 virt=kvm uid=1000 ===
+--- sessioni
+1 1000 sofios seat0 1224 user    tty2 no -
+2 1000 sofios -     1232 manager -    no -
+--- pannelli
+s "2"
+--- look and feel
+/etc/xdg/kdeglobals:DefaultDarkLookAndFeel=org.sofios.desktop
+/etc/xdg/kdeglobals:DefaultLightLookAndFeel=org.sofios.light
+/etc/xdg/kdeglobals:LookAndFeelPackage=org.sofios.desktop
+org.sofios.desktop  org.sofios.light
+--- config live
+totale 92
+drwxr-xr-x  9 sofios sofios   580 23 dic 11.45 .
+drwx------ 15 sofios sofios   460 23 dic 11.44 ..
+drwx------  2 sofios sofios    60 23 dic 11.44 dconf
+drwxrwxr-x  2 sofios sofios   100 23 dic 11.44 gtk-3.0
+drwxrwxr-x  2 sofios sofios   100 23 dic 11.44 gtk-4.0
+-rw-rw-r--  1 sofios sofios    51 23 dic 11.44 gtkrc
+-rw-rw-r--  1 sofios sofios    86 23 dic 11.44 gtkrc-2.0
+-rw-------  1 sofios sofios   123 23 dic 11.44 kactivitymanagerdrc
+-rw-------  1 sofios sofios   407 23 dic 11.44 kactivitymanagerd-statsrc
+-rw-------  1 sofios sofios  2074 23 dic 11.44 kconf_updaterc
+-rw-------  1 sofios sofios    43 23 dic 11.44 kded5rc
+drwxrwxr-x  2 sofios sofios   140 23 dic 11.44 kdedefaults
+-rw-------  1 sofios sofios  3060 23 dic 11.44 kdeglobals
+drwxrwxr-x  2 sofios sofios    60 23 dic 11.44 kde.org
+-rw-------  1 sofios sofios 14442 23 dic 11.44 kglobalshortcutsrc
+-rw-------  1 sofios sofios   103 23 dic 11.44 ktimezonedrc
+-rw-r--r--  1 sofios sofios    39 23 dic 11.44 kwalletrc
+-rw-rw-r--  1 sofios sofios  1514 23 dic 11.44 kwinoutputconfig.json
+-rw-------  1 sofios sofios   250 23 dic 11.44 kwinrc
+-rw-------  1 sofios sofios    27 23 dic 11.44 plasma-localerc
+-rw-------  1 sofios sofios  4321 23 dic 11.44 plasma-org.kde.plasma.desktop-appletsrc
+-rw-------  1 sofios sofios  1701 23 dic 11.44 plasmashellrc
+-rw-------  1 sofios sofios    51 23 dic 11.44 powermanagementprofilesrc
+drwx------  2 sofios sofios    60 23 dic 11.44 pulse
+-rw-rw-r--  1 sofios sofios     0 23 dic 11.45 sofios-pannelli-fatto
+-rw-rw-r--  1 sofios sofios  1077 23 dic 11.44 Trolltech.conf
+-rw-r--r--  1 sofios sofios   360 23 dic 11.44 user-dirs.dirs
+-rw-r--r--  1 sofios sofios     6 23 dic 11.44 user-dirs.locale
+drwxrwxr-x  2 sofios sofios    60 23 dic 11.44 xsettingsd
+--- appletsrc
+[Containments][1]
+formfactor=0
+lastScreen=0
+location=0
+plugin=org.kde.plasma.folder
+plugin=org.sofios.mascotte
+[Containments][18]
+formfactor=2
+lastScreen=0
+location=4
+plugin=org.kde.panel
+plugin=org.kde.plasma.icontasks
+[Containments][3]
+formfactor=2
+lastScreen=0
+location=3
+plugin=org.kde.panel
+plugin=org.kde.plasma.digitalclock
+plugin=org.kde.plasma.kickoff
+plugin=org.kde.plasma.panelspacer
+plugin=org.kde.plasma.systemtray
+[Containments][7]
+formfactor=2
+lastScreen=-1
+location=3
+plugin=org.kde.plasma.private.systemtray
+plugin=org.kde.plasma.clipboard
+plugin=org.kde.plasma.devicenotifier
+plugin=org.kde.plasma.keyboardlayout
+plugin=org.kde.plasma.manage-inputmethod
+plugin=org.kde.plasma.notifications
+plugin=org.kde.plasma.printmanager
+plugin=org.kde.plasma.volume
+plugin=org.kde.plasma.battery
+plugin=org.kde.plasma.brightness
+plugin=org.kde.plasma.networkmanagement
+plugin=org.kde.kscreen
+plugin=org.kde.plasma.cameraindicator
+--- sofios-pannelli
+11:44:51 avvio
+11:45:06 pannelli trovati: s "2"
+--- blocco schermo
+[Greeter]
+WallpaperPlugin=org.kde.image
+
+[Greeter][Wallpaper][org.kde.image][General]
+Image=file:///usr/share/wallpapers/SofiOS
+
+[Daemon]
+Autolock=false
+LockOnResume=false
+inactive
+--- journal plasmashell
+dic 23 11:44:27 sofios kernel: Command line: BOOT_IMAGE=/live/vmlinuz-6.12.118+deb13-amd64 boot=live components quiet splash locales=it_IT.UTF-8 keyboard-layouts=it timezone=Europe/Rome username=sofios hostname=sofios user-fullname=SofiOS findiso=
+dic 23 11:44:27 sofios kernel: Kernel command line: BOOT_IMAGE=/live/vmlinuz-6.12.118+deb13-amd64 boot=live components quiet splash locales=it_IT.UTF-8 keyboard-layouts=it timezone=Europe/Rome username=sofios hostname=sofios user-fullname=SofiOS findiso=
+dic 23 11:44:27 sofios kernel: Unknown kernel command line parameters "components splash boot=live locales=it_IT.UTF-8 keyboard-layouts=it timezone=Europe/Rome username=sofios user-fullname=SofiOS findiso=", will be passed to user space.
+dic 23 11:44:27 sofios kernel:     keyboard-layouts=it
+dic 23 11:44:44 sofios kwin_wayland_wrapper[1341]: kwin_core: Failed to open drm node: ""
+dic 23 11:44:45 sofios kwin_wayland_wrapper[1341]: kwin_wayland_drm: Failed to create framebuffer: Argomento non valido
+dic 23 11:44:46 sofios kwin_wayland_wrapper[1391]: EGL setup failed, disabling glamor
+dic 23 11:44:46 sofios kwin_wayland_wrapper[1391]: Failed to initialize glamor, falling back to sw
+dic 23 11:44:46 sofios kwin_wayland_wrapper[1412]: Errors from xkbcomp are not fatal to the X server
+dic 23 11:44:47 sofios systemd[1232]: Starting plasma-plasmashell.service - KDE Plasma Workspace...
+dic 23 11:44:48 sofios plasmashell[1452]: libEGL warning: pci id for fd 14: 1234:1111, driver (null)
+dic 23 11:44:48 sofios plasmashell[1452]: pci id for fd 15: 1234:1111, driver (null)
+dic 23 11:44:48 sofios plasmashell[1452]: kmsro: driver missing
+dic 23 11:44:48 sofios plasmashell[1452]: libEGL warning: egl: failed to create dri2 screen
+dic 23 11:44:48 sofios plasmashell[1452]: pci id for fd 15: 1234:1111, driver (null)
+dic 23 11:44:48 sofios plasmashell[1452]: kmsro: driver missing
+dic 23 11:44:48 sofios plasmashell[1452]: libEGL warning: egl: failed to create dri2 screen
+dic 23 11:44:48 sofios dbus-daemon[1273]: [session uid=1000 pid=1273 pidfd=5] Activating via systemd: service name='org.kde.ActivityManager' unit='plasma-kactivitymanagerd.service' requested by ':1.27' (uid=1000 pid=1452 comm="/usr/bin/plasmashell --no-respawn")
+dic 23 11:44:48 sofios systemd[1232]: Started plasma-plasmashell.service - KDE Plasma Workspace.
+dic 23 11:44:49 sofios NetworkManager[1095]: <info>  [1798022689.4675] agent-manager: agent[b8b0d3bdf0947729,:1.36/org.kde.plasma.networkmanagement/1000]: agent registered
+dic 23 11:44:49 sofios plasmashell[1452]: kf.plasma.quick: Applet preload policy set to 1
+dic 23 11:44:49 sofios plasmashell[1452]: file:///usr/share/plasma/plasmoids/org.kde.desktopcontainment/contents/ui/main.qml:178:25: QML FolderViewDropArea (parent or ancestor of QQuickLayoutAttached): Binding loop detected for property "minimumWidth":
+dic 23 11:44:49 sofios plasmashell[1452]: file:///usr/share/plasma/plasmoids/org.kde.desktopcontainment/contents/ui/main.qml:201:9
+dic 23 11:44:50 sofios plasmashell[1452]: Toolbox not loading, toolbox package is either invalid or disabled.
+dic 23 11:44:50 sofios systemd[1232]: Starting app-org.kde.plasma\x2dfallback\x2dsession\x2drestore@autostart.service - Plasma Session Restore...
+dic 23 11:44:51 sofios systemd[1232]: Started app-org.kde.plasma\x2dfallback\x2dsession\x2drestore@autostart.service - Plasma Session Restore.
+dic 23 11:44:52 sofios plasmashell[1452]: This plugin does not support setting window opacity
+dic 23 11:44:52 sofios plasmashell[1452]: file:///usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/main.qml:310:13: QML Image: Cannot open: file:///usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/start-here-kde-symbolic
+dic 23 11:44:52 sofios plasmashell[1452]: org.kde.plasma.kicker: Entry is not valid "org.kde.kontact.desktop" 0x558da0c2eb90
+dic 23 11:44:52 sofios plasmashell[1452]: org.kde.plasma.kicker: Entry is not valid "org.kde.discover.desktop" 0x558da0c13bb0
+dic 23 11:44:52 sofios plasmashell[1452]: file:///usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/main.qml:310:13: QML Image: Cannot open: file:///usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/sofios-logo
+dic 23 11:44:55 sofios plasmashell[1452]: This plugin does not support setting window opacity
+dic 23 11:44:56 sofios plasmashell[1452]: kde.plasmashell: Activity added twice "2631b079-8a95-456c-b4d8-bdfc97e23b43"
+dic 23 11:44:57 sofios plasmashell[1452]: Process "cat $HOME/.cache/sofios/sofi-stato 2>/dev/null" already running. Pid: 1630
+dic 23 11:44:57 sofios plasmashell[1452]: org.kde.plasma.kicker: Entry is not valid "org.kde.kontact.desktop" 0x558d9f4cbff0
+dic 23 11:44:57 sofios plasmashell[1452]: org.kde.plasma.kicker: Entry is not valid "org.kde.discover.desktop" 0x558d9f4cbff0
+dic 23 11:44:57 sofios plasmashell[1452]: org.kde.plasma.kicker: Entry is not valid "org.kde.kontact.desktop" 0x558d9f4cbff0
+dic 23 11:44:57 sofios plasmashell[1452]: org.kde.plasma.kicker: Entry is not valid "org.kde.discover.desktop" 0x558d9f4cbff0
+dic 23 11:44:57 sofios plasmashell[1452]: org.kde.pulseaudio: No object for name "auto_null.monitor"
+dic 23 11:45:16 sofios kwin_wayland_wrapper[1341]: kwin_wayland_drm: Failed to create framebuffer: Argomento non valido
+=== FINE RAPPORTO +120 ===
+### patch-applicata
+sudo: update-desktop-database: comando non trovato
+### pred testo=libreoffice-writer.desktop pdf=okularApplication_pdf.desktop
+### diag XDG_CONFIG_DIRS=/home/sofios/.config/kdedefaults:/etc/xdg:/usr/share/desktop-base/kf5-settings
+### diag file /etc/xdg/mimeapps.list: text/plain=org.kde.kwrite.desktop 
+### diag file /usr/share/applications/kde-mimeapps.list: text/plain=org.kde.kate.desktop;org.kde.kwrite.desktop 
+### diag adesso: libreoffice-writer.desktop
+### diag con-kde-mimeapps: libreoffice-writer.desktop
+### scorc org.kde.dolphin.desktop | Name=Dolphin | Icon=org.kde.dolphin
+### scorc org.kde.kcalc.desktop | Name=KCalc | Icon=accessories-calculator
+### scorc org.kde.konsole.desktop | Name=Konsole | Icon=utilities-terminal
+### scorc org.kde.krunner.desktop | Name=KRunner | Icon=krunner
+### scorc org.kde.kscreen.desktop | Name=Display Configuration | Icon=preferences-desktop-display
+### scorc org.kde.plasma-systemmonitor.desktop | Name=System Monitor | Icon=utilities-system-monitor
+### scorc org.kde.plasma.emojier.desktop | Name=Emoji Selector | Icon=preferences-desktop-emoticons
+### scorc org.kde.spectacle.desktop | Name=Spectacle | Icon=spectacle
+### scorc systemsettings.desktop | Name=System Settings | Icon=preferences-system
+### gb 2

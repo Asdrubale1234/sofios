@@ -1,0 +1,44 @@
+10:43:46 OVMF: /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_VARS_4M.fd kvm: True
+10:43:48 QMP collegato (mouse assoluto)
+10:43:48 PROVA CORTA: solo schermate e tema
+10:43:48 attendo il menu di avvio
+10:43:49 foto 001-0000s-avvio.png
+10:43:59 foto 002-0010s-avvio.png
+10:44:20 avvio premuto, attendo il caricamento
+10:44:21 foto 003-0032s-caricamento.png
+10:44:32 foto 004-0043s-caricamento.png
+10:44:42 foto 005-0053s-caricamento.png
+10:44:53 foto 006-0064s-caricamento.png
+10:45:23 desktop appena avviato
+10:45:24 foto 007-0095s-desktop.png
+10:45:45 foto 008-0116s-desktop.png
+10:46:05 foto 009-0136s-desktop.png
+10:46:26 foto 010-0157s-desktop.png
+10:46:47 foto 011-0178s-desktop.png
+10:47:07 foto 012-0198s-desktop.png
+10:47:28 foto 013-0219s-desktop.png
+10:47:49 foto 014-0240s-desktop.png
+10:48:09 foto 015-0260s-desktop.png
+10:48:30 foto 016-0281s-desktop.png
+10:48:51 foto 017-0302s-desktop.png
+10:49:11 foto 018-0322s-desktop.png
+10:49:32 foto 019-0343s-desktop.png
+10:49:53 foto 020-0364s-desktop.png
+10:50:13 foto 021-0384s-desktop.png
+10:50:34 foto 022-0405s-desktop.png
+10:50:54 provo a sbloccare con la password della prova (live)
+10:51:11 foto 023-0442s-sbloccato.png
+10:51:24 foto 024-0455s-sbloccato.png
+10:51:36 foto 025-0467s-sbloccato.png
+10:51:49 foto 026-0480s-sbloccato.png
+10:52:02 foto 027-0493s-sbloccato.png
+10:52:14 chiudo il benvenuto e apro l'installer
+10:52:19 foto 028-0510s-dopo-benvenuto.png
+10:52:19 applico le modifiche del ramo (prova veloce)
+10:55:07 foto 029-0677s-dopo-patch.png
+10:55:55 foto 030-0726s-predefinite-preparata.png
+10:56:38 foto 031-0769s-predefinite-pagina.png
+10:57:56 foto 032-0847s-predefinite-testo.png
+10:58:52 foto 033-0903s-predefinite-gb.png
+10:58:52 seriale: ### pred testo=libreoffice-writer.desktop pdf=okularApplication_pdf.desktop
+10:58:52 fine
