@@ -107,7 +107,7 @@ class Benvenuto(QWidget):
         self.setWindowTitle("Benvenuto in SofiOS")
         self.setWindowIcon(QIcon(LOGO))
         self.setStyleSheet(tema_app.adatta(STILE))
-        self.resize(820, 640)
+        self.resize(820, 680 if LIVE else 640)
 
         radice = QHBoxLayout(self); radice.setContentsMargins(28, 26, 28, 22); radice.setSpacing(26)
 
@@ -134,9 +134,12 @@ class Benvenuto(QWidget):
             "oppure collega il cavo Ethernet."))
 
         if LIVE:
+            persa = QPushButton("Ho dimenticato la password"); persa.setObjectName("secondario")
+            persa.setCursor(Qt.CursorShape.PointingHandCursor)
+            persa.clicked.connect(lambda: QProcess.startDetached("/usr/local/bin/sofios-password-dimenticata", []))
             dx.addWidget(scheda("Stai provando SofiOS dalla chiavetta",
                 "Per installarlo sul computer apri il menu e scegli «Installa SofiOS». "
-                "Se il sistema chiede una password, è «live»."))
+                "Se il sistema chiede una password, è «live».", persa))
         else:
             dx.addWidget(scheda("Aggiornamenti",
                 "SofiOS controlla da solo e ti avvisa quando c'è qualcosa di nuovo. Installi tu da «Aggiorna SofiOS», nel menu."))

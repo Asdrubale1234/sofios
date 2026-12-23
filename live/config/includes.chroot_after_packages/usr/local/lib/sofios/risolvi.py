@@ -154,7 +154,7 @@ PROBLEMI = {
     "file": ("Un file non si apre", "file documento allegato apre aprire zip rar formato",
         "1. Tasto destro sul file, «Apri con», e scegli un altro programma.\n2. Se è uno ZIP o RAR, aprilo con Archivi ed estrai.\n3. Se è arrivato rotto, fattelo rimandare."),
     "password": ("Password dimenticata", "password dimenticata dimenticato accesso entrare codice",
-        "1. Controlla che il tasto Maiusc bloccato sia spento.\n2. Per la Cassaforte usa il foglio che hai stampato: senza la password non si recupera.\n3. Per la password del computer scrivi all'assistenza."),
+        "1. Controlla che il tasto Maiusc bloccato sia spento.\n2. Per la Cassaforte usa il foglio che hai stampato: senza la password non si recupera.\n3. Per la password del computer avvia dalla chiavetta SofiOS e premi «Ho dimenticato la password»."),
     "installare": ("Un programma non si installa", "installa installare installazione scaricare store sostore",
         "1. Controlla che Internet funzioni e che ci sia spazio.\n2. Riprova da SoStore.\n3. Riavvia il computer e riprova."),
     "avvio": ("Il computer non si accende o non parte", "accende accendere accensione avvia avvio parte schermata nera",
