@@ -126,7 +126,7 @@ def svuota_cestino():
     os.makedirs(os.path.join(cestino(), "files"), exist_ok=True); os.makedirs(os.path.join(cestino(), "info"), exist_ok=True)
 
 CONTROLLI = {"internet": ("Internet", internet), "audio": ("Audio", audio), "stampante": ("Stampante", stampante), "spazio": ("Spazio", spazio)}
-IMPOSTAZIONI = {"rete": ["kcmshell6", "kcm_networkmanagement"], "audio": ["kcmshell6", "kcm_pulseaudio"], "stampante": ["system-config-printer"]}
+IMPOSTAZIONI = {"rete": ["kcmshell6", "kcm_networkmanagement"], "audio": ["kcmshell6", "kcm_pulseaudio"], "stampante": ["kcmshell6", "kcm_printer_manager"]}
 
 # ------------------------------------------------------------------ capire la frase (senza intelligenza artificiale e senza Internet)
 # per ogni problema: titolo, parole che lo fanno riconoscere (bastano le iniziali), guida breve
