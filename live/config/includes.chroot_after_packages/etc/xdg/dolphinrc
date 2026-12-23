@@ -1,0 +1,5 @@
+[General]
+GlobalViewProps=true
+
+[PreviewSettings]
+Plugins=appimagethumbnail,audiothumbnail,comicbookthumbnail,directorythumbnail,ffmpegthumbs,gsthumbnail,imagethumbnail,jpegthumbnail,opendocumentthumbnail,svgthumbnail

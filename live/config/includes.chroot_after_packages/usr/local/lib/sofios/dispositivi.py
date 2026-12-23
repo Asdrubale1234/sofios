@@ -1,7 +1,7 @@
 """Collegamento dei dispositivi e sincronizzazione della cartella SofiOS, sulla sola rete di casa.
 Sotto c'e' Syncthing (programma aperto, dati cifrati, nessun server nostro): all'utente non compare mai il suo nome.
 Impostazioni fisse: niente scoperta globale, niente relay, niente attraversamento del router, niente statistiche d'uso, niente aggiornamenti da soli."""
-import json, os, re, subprocess, urllib.request, urllib.error, xml.etree.ElementTree as ET
+import json, os, re, shutil, subprocess, urllib.request, urllib.error, xml.etree.ElementTree as ET
 import cartella_sofios as CS
 
 CASA = os.environ.get("SOFIOS_SYNC_CASA", os.path.expanduser("~/.config/sofios/sincronizza"))
@@ -109,3 +109,60 @@ def sincronizzato():
             for fid, _, _ in CARTELLE: tot.append(_api("db/completion?device=%s&folder=%s" % (cod, fid)).get("completion", 100))
         return sum(tot) / len(tot) if tot else None
     except Exception: return None
+
+def ultima_volta():
+    """{codice: "23/12 alle 10:15"} dell'ultima volta che ogni dispositivo si e' visto"""
+    fuori = {}
+    for k, v in _api("stats/device").items():
+        m = re.match(r"(\d{4})-(\d\d)-(\d\d)T(\d\d:\d\d)", (v or {}).get("lastSeen", ""))
+        if m and m.group(1) > "2000": fuori[k] = "%s/%s alle %s" % (m.group(3), m.group(2), m.group(4))
+    return fuori
+
+def spiega_errore(errore):
+    e = errore.lower()
+    if "no space" in e or "insufficient space" in e: return "non c'è abbastanza spazio"
+    if "permission denied" in e: return "manca il permesso di leggerlo o scriverlo"
+    if "name too long" in e: return "il nome è troppo lungo"
+    if "invalid" in e and ("name" in e or "character" in e): return "il nome ha caratteri che l'altro dispositivo non accetta"
+    if "in use" in e or "busy" in e: return "è aperto da un altro programma"
+    return errore[:120]
+
+def non_passati():
+    """[(cartella, file, perche')] i file che non riescono a passare"""
+    fuori = []
+    for fid, nome, _ in CARTELLE:
+        for x in (_api("folder/errors?folder=" + fid).get("errors") or []):
+            fuori.append((nome, x.get("path", ""), spiega_errore(x.get("error", ""))))
+    return fuori
+
+def cancellati():
+    """[(quando, cartella, percorso dentro la cartella, file conservato)] cancellati o sostituiti negli ultimi 30 giorni, dal piu' recente"""
+    fuori = []
+    for _, nome, sotto in CARTELLE:
+        base = os.path.join(CS.BASE, sotto, ".stversions")
+        for dove, _d, files in os.walk(base):
+            for f in files:
+                p = os.path.join(dove, f)
+                fuori.append((os.path.getmtime(p), nome, os.path.relpath(p, base), p))
+    return sorted(fuori, reverse=True)
+
+def recupera(nome_cartella, percorso, conservato):
+    """rimette il file al suo posto senza sovrascrivere quello che c'e' adesso; restituisce dove"""
+    sotto = next(s for _, n, s in CARTELLE if n == nome_cartella)
+    dest = os.path.join(CS.BASE, sotto, percorso)
+    base, est = os.path.splitext(dest); n = 1
+    while os.path.exists(dest):
+        n += 1; dest = "%s (recuperato %d)%s" % (base, n, est)
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    shutil.copy2(conservato, dest)
+    return dest
+
+def cartelle_di(codice):
+    """{identificatore: True/False} quali cartelle vanno su quel dispositivo"""
+    return {fid: any(d["deviceID"] == codice for d in _api("config/folders/" + fid)["devices"]) for fid, _, _ in CARTELLE}
+
+def scegli_cartella(codice, fid, si):
+    f = _api("config/folders/" + fid)
+    f["devices"] = [d for d in f["devices"] if d["deviceID"] != codice]
+    if si: f["devices"].append({"deviceID": codice, "introducedBy": "", "encryptionPassword": ""})
+    _api("config/folders/" + fid, "PUT", f)

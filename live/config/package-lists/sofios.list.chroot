@@ -112,3 +112,6 @@ grub-common
 accountsservice
 qpdf
 ghostscript
+ffmpegthumbs
+kdegraphics-thumbnailers
+kio-extras

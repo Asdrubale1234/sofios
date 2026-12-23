@@ -1,0 +1,25 @@
+#!/usr/bin/python3
+# «Manda al tablet» dal tasto destro di File; con --aggiorna (timer) ricopia i file cambiati.
+import subprocess, sys
+sys.path.insert(0, "/usr/local/lib/sofios")
+import manda_tablet as M
+
+def avvisa(testo):
+    subprocess.run(["notify-send", "-a", "Dispositivi", "-i", "sofios-dispositivi", "Manda al tablet", testo], check=False)
+
+if sys.argv[1:] == ["--aggiorna"]:
+    M.aggiorna()
+    sys.exit(0)
+fatti, errori = 0, []
+for f in sys.argv[1:]:
+    try:
+        M.manda(f); fatti += 1
+    except (OSError, ValueError) as e:
+        errori.append("%s: %s" % (f.rsplit("/", 1)[-1], e))
+if fatti:
+    import dispositivi as D
+    try: D.avvia()
+    except Exception: errori.append("la sincronizzazione non è partita: apri «Dispositivi»")
+    avvisa("Mandati: %d. Arrivano quando il tablet è sulla rete di casa." % fatti if fatti > 1 else "Mandato. Arriva quando il tablet è sulla rete di casa, e resta aggiornato.")
+if errori:
+    avvisa("\n".join(errori))

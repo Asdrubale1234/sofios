@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!DOCTYPE gui SYSTEM "kpartgui.dtd">
+<gui name="dolphin" version="1">
+ <ToolBar alreadyMigrated="1" name="mainToolBar" noMerge="1">
+  <text context="@title:menu">Barra principale</text>
+  <Action name="go_back"/>
+  <Action name="go_forward"/>
+  <Separator name="s1"/>
+  <Action name="create_dir"/>
+  <Action name="edit_copy"/>
+  <Action name="edit_paste"/>
+  <Action name="renamefile"/>
+  <Action name="movetotrash"/>
+  <Separator name="s2"/>
+  <Action name="url_navigators"/>
+  <Action name="toggle_search"/>
+  <Action name="hamburger_menu"/>
+ </ToolBar>
+ <ActionProperties/>
+</gui>

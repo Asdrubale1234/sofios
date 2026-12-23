@@ -1,0 +1,6 @@
+[Unit]
+Description=Tiene aggiornati i file mandati al tablet
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/sofios-manda-tablet --aggiorna

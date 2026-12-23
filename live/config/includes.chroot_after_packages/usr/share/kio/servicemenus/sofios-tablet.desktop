@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Service
+MimeType=all/allfiles;
+Actions=manda
+X-KDE-Priority=TopLevel
+
+[Desktop Action manda]
+Name=Manda al tablet
+Icon=sofios-dispositivi
+Exec=/usr/local/bin/sofios-manda-tablet %F

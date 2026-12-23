@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Service
+MimeType=application/pdf;image/*;text/plain;text/csv;text/html;application/rtf;application/msword;application/vnd.ms-excel;application/vnd.ms-powerpoint;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.openxmlformats-officedocument.presentationml.presentation;application/vnd.oasis.opendocument.text;application/vnd.oasis.opendocument.spreadsheet;application/vnd.oasis.opendocument.presentation;
+Actions=converti
+X-KDE-Priority=TopLevel
+
+[Desktop Action converti]
+Name=Converti in PDF
+Icon=sofios-converti
+Exec=/usr/local/bin/sofios-converti %F

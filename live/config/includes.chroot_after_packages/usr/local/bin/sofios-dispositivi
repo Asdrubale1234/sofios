@@ -6,7 +6,7 @@ sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios"))
 import dispositivi as D
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QIcon, QPixmap, QImage
-from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QLineEdit, QListWidget, QListWidgetItem, QDialog, QMessageBox, QStackedWidget)
+from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QLineEdit, QListWidget, QListWidgetItem, QDialog, QMessageBox, QStackedWidget, QCheckBox)
 import tema_app
 
 LOGO = os.environ.get("SOFIOS_LOGO", "/usr/share/sofios/logo.png")
@@ -80,6 +80,10 @@ class Finestra(QWidget):
         r = QHBoxLayout(); self.b_collega = QPushButton("Collega un nuovo dispositivo"); self.b_collega.clicked.connect(self.collega)
         self.b_togli = QPushButton("Rimuovi dispositivo"); self.b_togli.setObjectName("secondario"); self.b_togli.clicked.connect(self.togli)
         r.addWidget(self.b_collega); r.addWidget(self.b_togli); r.addStretch(1); v.addLayout(r)
+        r2 = QHBoxLayout()
+        for testo, azione in (("Cosa ci va", self.cosa), ("File che non passano", self.problemi), ("Recupera cancellati", self.recupera)):
+            b = QPushButton(testo); b.setObjectName("secondario"); b.clicked.connect(lambda _=False, a=azione: a()); r2.addWidget(b)
+        r2.addStretch(1); v.addLayout(r2)
         self.pending = None
         self.t = QTimer(self); self.t.setInterval(3000); self.t.timeout.connect(self.aggiorna)
         QTimer.singleShot(100, self.parti)
@@ -102,9 +106,13 @@ class Finestra(QWidget):
     def aggiorna(self):
         if not D.acceso(): self.stato.setText("La sincronizzazione non è attiva."); return
         try:
-            elenco = D.collegati(); self.elenco.clear()
+            elenco = D.collegati(); visto = D.ultima_volta()
+            scelto = self.elenco.currentItem().data(Qt.ItemDataRole.UserRole) if self.elenco.currentItem() else None
+            self.elenco.clear()
             for cod, nome, st in elenco:
+                if st != "collegato": st += " · ultima volta %s" % visto[cod] if cod in visto else " · mai visto"
                 it = QListWidgetItem("%s   —   %s" % (nome, st)); it.setData(Qt.ItemDataRole.UserRole, cod); self.elenco.addItem(it)
+                if cod == scelto: self.elenco.setCurrentItem(it)
             if not elenco: self.stato.setText("Nessun dispositivo collegato. Premi «Collega un nuovo dispositivo».")
             else:
                 p = D.sincronizzato()
@@ -114,6 +122,46 @@ class Finestra(QWidget):
             else: self.pending = None; self.attesa.hide()
         except Exception:
             self.stato.setText("Un attimo, sto controllando i dispositivi…")
+
+    def _finestra(self, titolo):
+        d = QDialog(self); d.setWindowTitle(titolo); d.setStyleSheet(self.styleSheet()); d.resize(520, 420)
+        return d, QVBoxLayout(d)
+
+    def cosa(self):
+        it = self.elenco.currentItem()
+        if not it: QMessageBox.information(self, "Dispositivi", "Scegli prima un dispositivo dall'elenco."); return
+        cod = it.data(Qt.ItemDataRole.UserRole)
+        try: ora = D.cartelle_di(cod)
+        except Exception: QMessageBox.information(self, "Dispositivi", "Non riesco a leggerlo adesso. Riprova tra un momento."); return
+        d, v = self._finestra("Cosa va su questo dispositivo")
+        caselle = []
+        for fid, nome, _ in D.CARTELLE:
+            c = QCheckBox(nome); c.setChecked(ora[fid]); v.addWidget(c); caselle.append((fid, c))
+        a = QLabel("Quello che togli non si aggiorna più su quel dispositivo; i file già arrivati restano lì."); a.setWordWrap(True); v.addWidget(a)
+        b = QPushButton("Salva"); b.clicked.connect(d.accept); v.addWidget(b)
+        if d.exec():
+            try:
+                for fid, c in caselle:
+                    if c.isChecked() != ora[fid]: D.scegli_cartella(cod, fid, c.isChecked())
+            except Exception: QMessageBox.warning(self, "Dispositivi", "Non riesco a salvare la scelta.")
+
+    def problemi(self):
+        try: voci = D.non_passati()
+        except Exception: QMessageBox.information(self, "Dispositivi", "Non riesco a controllare adesso. Riprova tra un momento."); return
+        QMessageBox.information(self, "File che non passano", "\n".join("%s / %s: %s" % x for x in voci[:20]) or "Passa tutto: nessun file fermo.")
+
+    def recupera(self):
+        voci = D.cancellati()
+        if not voci: QMessageBox.information(self, "Recupera", "Non c'è niente da recuperare. I file cancellati da un altro dispositivo restano qui 30 giorni."); return
+        import time
+        d, v = self._finestra("Cancellati negli ultimi 30 giorni"); l = QListWidget()
+        for i, (quando, cartella, percorso, _) in enumerate(voci[:500]):
+            it = QListWidgetItem("%s / %s  (%s)" % (cartella, percorso, time.strftime("%d/%m", time.localtime(quando)))); it.setData(Qt.ItemDataRole.UserRole, i); l.addItem(it)
+        l.setCurrentRow(0); v.addWidget(l); b = QPushButton("Recupera"); b.clicked.connect(d.accept); v.addWidget(b)
+        if d.exec() and l.currentItem():
+            _, cartella, percorso, f = voci[l.currentItem().data(Qt.ItemDataRole.UserRole)]
+            try: QMessageBox.information(self, "Recupera", "Rimesso qui:\n" + D.recupera(cartella, percorso, f))
+            except OSError: QMessageBox.warning(self, "Recupera", "Non riesco a rimetterlo al suo posto.")
 
     def approva(self):
         if self.pending:

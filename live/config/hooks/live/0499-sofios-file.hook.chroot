@@ -1,0 +1,4 @@
+#!/bin/sh
+set -e
+systemctl --global enable sofios-manda-tablet.timer
+chmod 755 /usr/share/kio/servicemenus/sofios-*.desktop
