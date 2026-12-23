@@ -10,3 +10,10 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
 print("SOFIOS: estensione creata", out)
 PY
 ls -la /usr/share/sofios/cassaforte-password.xpi /usr/lib/mozilla/native-messaging-hosts/ || true
+chmod 755 /usr/local/lib/sofios/preferiti-host
+python3 - <<'PY'
+import os, zipfile
+src = "/usr/share/sofios/estensione-preferiti"
+with zipfile.ZipFile("/usr/share/sofios/preferiti.xpi", "w", zipfile.ZIP_DEFLATED) as z:
+    for n in sorted(os.listdir(src)): z.write(os.path.join(src, n), n)
+PY

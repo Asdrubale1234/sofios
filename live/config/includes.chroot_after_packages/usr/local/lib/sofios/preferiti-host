@@ -1,0 +1,19 @@
+#!/usr/bin/python3
+# Parla con l'aggiunta «Preferiti SofiOS» del browser (messaggi di Firefox: 4 byte di lunghezza e JSON).
+import json, os, struct, sys
+sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios"))
+import preferiti_sync, dispositivi as D
+
+n = sys.stdin.buffer.read(4)
+if len(n) == 4:
+    richiesta = json.loads(sys.stdin.buffer.read(struct.unpack("=I", n)[0]).decode("utf-8"))
+    aggiungi, togli = [], []
+    if os.path.exists(os.path.join(D.CASA, "config.xml")):     # solo se i dispositivi sono collegati
+        aggiungi, togli = preferiti_sync.allinea(richiesta.get("elenco", []), D.nome_dispositivo())
+    risposta, peso = [], 0
+    for x in aggiungi:                                           # un messaggio verso Firefox non puo' superare 1 MB
+        peso += len(json.dumps(x).encode())
+        if peso > 900000: break
+        risposta.append(x)
+    b = json.dumps({"aggiungi": risposta, "togli": togli[:2000]}).encode("utf-8")
+    sys.stdout.buffer.write(struct.pack("=I", len(b)) + b)

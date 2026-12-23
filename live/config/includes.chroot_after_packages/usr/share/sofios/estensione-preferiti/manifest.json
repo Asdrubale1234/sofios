@@ -1,0 +1,22 @@
+{
+  "manifest_version": 2,
+  "name": "Preferiti SofiOS",
+  "version": "1.0",
+  "description": "Tiene i preferiti uguali sui tuoi computer SofiOS, sulla rete di casa.",
+  "applications": {
+    "gecko": {
+      "id": "preferiti@sofios",
+      "strict_min_version": "115.0"
+    }
+  },
+  "permissions": [
+    "bookmarks",
+    "nativeMessaging",
+    "alarms"
+  ],
+  "background": {
+    "scripts": [
+      "sfondo.js"
+    ]
+  }
+}

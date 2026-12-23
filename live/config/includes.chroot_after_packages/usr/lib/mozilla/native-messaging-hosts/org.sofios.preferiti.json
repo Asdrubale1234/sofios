@@ -1,0 +1,9 @@
+{
+  "name": "org.sofios.preferiti",
+  "description": "Preferiti SofiOS",
+  "path": "/usr/local/lib/sofios/preferiti-host",
+  "type": "stdio",
+  "allowed_extensions": [
+    "preferiti@sofios"
+  ]
+}

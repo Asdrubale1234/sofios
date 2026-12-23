@@ -1,5 +1,5 @@
 """Le reti Wi-Fi dentro la Cassaforte Password (cifrata e gia' sincronizzata), per ritrovarle sugli altri computer."""
-import subprocess
+import os, re, subprocess, tempfile
 
 GRUPPO = "Reti Wi-Fi"
 
@@ -51,5 +51,33 @@ def aggiungi_qui(kp):
             # la password passa da standard input, non si vede nell'elenco dei processi
             _nmcli("connection", "edit", "id", e.title,
                    ingresso="set wifi-sec.key-mgmt wpa-psk\nset wifi-sec.psk %s\nsave\nquit\n" % password)
+        fatte.append(e.title)
+    return fatte
+
+GRUPPO_VPN = "VPN"
+
+def salva_vpn(kp, percorso):
+    """mette nella Cassaforte il file VPN del fornitore, se e' completo (certificati dentro il file)"""
+    with open(percorso, encoding="utf-8", errors="replace") as f: testo = f.read(200000)
+    if re.search(r"(?m)^\s*(ca|cert|key|tls-auth|tls-crypt|pkcs12|auth-user-pass)[ \t]+[^\s#;]", testo):
+        raise ValueError("Questo file ne richiama altri: scarica dal fornitore la versione con tutto dentro, oppure importalo su ogni computer.")
+    nome, est = os.path.splitext(os.path.basename(percorso))
+    gruppo = kp.find_groups(name=GRUPPO_VPN, first=True) or kp.add_group(kp.root_group, GRUPPO_VPN)
+    e = next((x for x in gruppo.entries if x.title == nome), None)
+    if e is None: e = kp.add_entry(gruppo, nome, "", "")
+    else: e.save_history()
+    e.notes = testo; e.url = est.lower(); e.touch(modify=True)
+    return nome
+
+def aggiungi_vpn(kp, vpn):
+    gruppo = kp.find_groups(name=GRUPPO_VPN, first=True)
+    gia = {n for n, _, _ in vpn.elenco()}; fatte = []
+    for e in gruppo.entries if gruppo else []:
+        if e.title in gia or e.url not in (".ovpn", ".conf") or "/" in e.title: continue
+        with tempfile.TemporaryDirectory() as d:      # cartella leggibile solo da te, sparisce subito
+            f = os.path.join(d, e.title + e.url)
+            with open(f, "w", encoding="utf-8") as h: h.write(e.notes or "")
+            try: vpn.aggiungi(f)
+            except ValueError: continue
         fatte.append(e.title)
     return fatte

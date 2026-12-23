@@ -4,7 +4,10 @@ import json, os, sys
 sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios"))
 import impostazioni_sync as S, dispositivi as D
 
+if "--accesso" in sys.argv:
+    S.applica_scorciatoie(); sys.exit(0)
 S.allinea()
+S.allinea_scorciatoie()
 try:
     with open(os.path.expanduser("~/.local/share/sofios-store/miei.json"), encoding="utf-8") as f:
         S.pubblica_programmi(json.load(f), D.nome_dispositivo())
