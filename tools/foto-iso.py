@@ -157,6 +157,7 @@ try:
         tasti("alt-f2"); time.sleep(3); scrivi("sudo lpadmin -p Stampante-di-casa -E -v socket://192.0.2.1"); time.sleep(2); tasti("ret"); time.sleep(8)
         pagina("stampanti-con-una", "kcmshell6 kcm_printer_manager", 15)
         clic(407, 265); time.sleep(8); foto("stampante-dettaglio"); chiudi()
+        pagina("avviso-inchiostro", "/usr/local/lib/sofios/inchiostro-avviso --prova", 4)
         if os.environ["IMPOSTAZIONI"] == "stampante": raise SystemExit(0)
         pagina("stampanti-finestra-classica", "system-config-printer", 15); chiudi()
         tasti("alt-f2"); time.sleep(3); scrivi("sofios-prova-store kcm-lista"); time.sleep(2); tasti("ret"); time.sleep(15)

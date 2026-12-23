@@ -1,0 +1,5 @@
+#!/bin/sh
+# Avviso "inchiostro quasi finito"
+set -e
+chmod 755 /usr/local/lib/sofios/inchiostro-avviso
+systemctl --global enable sofios-inchiostro-avviso.timer

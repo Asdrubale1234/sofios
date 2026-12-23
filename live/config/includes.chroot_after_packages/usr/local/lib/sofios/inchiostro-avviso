@@ -1,0 +1,95 @@
+#!/usr/bin/python3
+# Gira nella sessione dell'utente: se una stampante dice che l'inchiostro (o il toner) sta finendo, manda una notifica.
+# Una volta sola per quella stampante e quei colori; dopo la ricarica si riparte.
+# I livelli li comunica la stampante: se non li manda, non si avvisa. Di solito si aggiornano quando si stampa.
+import json, os, shlex, subprocess, sys
+
+SOGLIA = 10   # per cento, se la stampante non ne indica una sua
+NOMI = (("black", "nero"), ("cyan", "ciano"), ("magenta", "magenta"), ("yellow", "giallo"), ("colo", "colori"))
+
+def esci(comando):
+    try:
+        return subprocess.run(comando, capture_output=True, text=True, timeout=20,
+                              env=dict(os.environ, LC_ALL="C.UTF-8")).stdout
+    except Exception:
+        return ""
+
+def stampanti():
+    """Solo le stampanti aggiunte al computer."""
+    return [r[len("device for "):].split(":")[0] for r in esci(["lpstat", "-v"]).splitlines() if r.startswith("device for ")]
+
+def opzioni(testo):
+    try:
+        pezzi = shlex.split(testo)
+    except ValueError:
+        return {}
+    return dict(p.split("=", 1) for p in pezzi if "=" in p)
+
+def numeri(testo):
+    out = []
+    for x in (testo or "").split(","):
+        try: out.append(int(x))
+        except ValueError: out.append(-1)
+    return out
+
+def nome_colore(nome):
+    n = nome.strip(" '\"\\")
+    for chiave, italiano in NOMI:
+        if chiave in n.lower(): return italiano
+    return n
+
+def scarsi(o):
+    """[(colore, per cento o None)] delle scorte quasi finite, e se sono toner."""
+    livelli = numeri(o.get("marker-levels"))
+    soglie = numeri(o.get("marker-low-levels"))
+    tipi = o.get("marker-types", "").split(",")
+    nomi = o.get("marker-names", "").split(",")
+    voci, toner = [], False
+    for i, v in enumerate(livelli):
+        tipo = tipi[i] if i < len(tipi) else ""
+        if "waste" in tipo: continue                      # vaschette di scarto: li' il numero alto vuol dire piena
+        soglia = soglie[i] if i < len(soglie) and soglie[i] > 0 else SOGLIA
+        if 0 <= v <= soglia:                              # i numeri negativi vogliono dire "non lo so"
+            voci.append((nome_colore(nomi[i]) if i < len(nomi) else "", v))
+            toner = toner or "toner" in tipo
+    if not voci:                                          # alcune stampanti dicono solo "sta finendo"
+        ragioni = o.get("printer-state-reasons", "")
+        if any(k in ragioni for k in ("marker-supply-low", "marker-supply-empty", "toner-low", "toner-empty")):
+            voci, toner = [("", None)], "toner" in ragioni
+    return voci, toner
+
+def avviso(nome, o):
+    voci, toner = scarsi(o)
+    if not voci: return None
+    cosa = "Toner" if toner else "Inchiostro"
+    dettagli = ", ".join(f"{c} al {v}%" if c else f"al {v}%" for c, v in voci if v is not None)
+    testo = (o.get("printer-info") or nome.replace("_", " ")) + (f": {dettagli}." if dettagli else ".")
+    ricambio = "il toner" if toner else "la cartuccia"
+    return {"titolo": f"{cosa} quasi finito", "testo": f"{testo}\nConviene procurarsi {ricambio} di ricambio.",
+            "chiave": sorted(c for c, _ in voci)}
+
+def main():
+    if "--prova" in sys.argv:          # fa vedere l'avviso com'e', con un esempio
+        a = avviso("Stampante-di-casa", {"marker-levels": "8", "marker-names": "Black", "marker-types": "ink"})
+        return subprocess.run(["notify-send", "-a", "Stampanti", "-i", "printer", a["titolo"], a["testo"]]).returncode
+    memoria = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "sofios", "inchiostro-avviso.json")
+    try:
+        with open(memoria, encoding="utf-8") as f: prima = json.load(f)
+    except Exception:
+        prima = {}
+    dopo = {}
+    for s in stampanti():
+        o = opzioni(esci(["lpoptions", "-p", s]))
+        a = avviso(s, o)
+        if not a: continue
+        # nessun colore nuovo rispetto all'ultimo avviso: si tace
+        if set(a["chiave"]) <= set(prima.get(s, [])):
+            dopo[s] = a["chiave"]
+        elif subprocess.run(["notify-send", "-a", "Stampanti", "-i", "printer", a["titolo"], a["testo"]]).returncode == 0:
+            dopo[s] = a["chiave"]
+    os.makedirs(os.path.dirname(memoria), exist_ok=True)
+    with open(memoria, "w", encoding="utf-8") as f: json.dump(dopo, f)
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())

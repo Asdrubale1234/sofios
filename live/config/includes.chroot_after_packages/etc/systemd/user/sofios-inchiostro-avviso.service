@@ -1,0 +1,6 @@
+[Unit]
+Description=Avviso se l'inchiostro della stampante sta finendo
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/sofios/inchiostro-avviso
