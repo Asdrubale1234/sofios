@@ -1,0 +1,6 @@
+[Unit]
+Description=Toglie dal Cestino i file di piu' di 30 giorni
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/sofios/cestino-30

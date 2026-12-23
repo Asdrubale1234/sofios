@@ -159,6 +159,16 @@ PROBLEMI = {
         "1. Controlla che Internet funzioni e che ci sia spazio.\n2. Riprova da SoStore.\n3. Riavvia il computer e riprova."),
     "avvio": ("Il computer non si accende o non parte", "accende accendere accensione avvia avvio parte schermata nera",
         "1. Collega l'alimentatore e aspetta dieci minuti.\n2. Stacca chiavette e dischi.\n3. Tieni premuto il tasto di accensione per dieci secondi, poi riaccendi."),
+    "cerca": ("Trovare un programma o un file", "trovare trovo cercare cerco ricerca",
+        "1. Premi Alt e la barra spaziatrice.\n2. Scrivi il nome del programma o del file.\n3. Premi Invio per aprirlo."),
+    "appunti": ("Ritrovare una cosa copiata", "copiato copiata copiare incolla incollare appunti",
+        "1. Premi il tasto Windows e V.\n2. Scegli la cosa che avevi copiato.\n3. Incollala con Ctrl e V."),
+    "ingrandire": ("Ingrandire lo schermo", "ingrandire ingrandimento zoom piccole piccolo leggere",
+        "1. Tieni premuto il tasto Windows e premi più per ingrandire.\n2. Windows e meno rimpicciolisce, Windows e zero torna normale.\n3. Per scritte sempre più grandi: Benvenuto, «Come lo vuoi vedere»."),
+    "emoji": ("Scrivere le faccine (emoji)", "emoji faccine faccina simboli emoticon",
+        "1. Metti il cursore dove vuoi scrivere.\n2. Premi il tasto Windows e il punto.\n3. Scegli la faccina: viene copiata, poi incollala con Ctrl e V."),
+    "senzapassword": ("Chiedere o no la password all'accensione", "automatico automaticamente chiede chiedere togliere",
+        "1. Apri Impostazioni e cerca «Schermata di accesso».\n2. Spunta o togli «Accedi automaticamente».\n3. Senza password chiunque accenda il computer entra nei tuoi file."),
 }
 # parole che da sole non dicono quale problema e'
 DEBOLI = {"file", "disco", "apre", "aprire", "fermo", "parte", "carica", "accesso", "codice", "memoria", "sito", "foglio", "scarica"}

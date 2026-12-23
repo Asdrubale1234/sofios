@@ -1,0 +1,34 @@
+#!/usr/bin/python3
+"""Toglie dal Cestino di File cio' che vi sta da piu' di 30 giorni."""
+import configparser, datetime, os, shutil, urllib.parse
+
+def svuota(base=None, ora=None, giorni=30):
+    base = base or os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "Trash")
+    ora = ora or datetime.datetime.now()
+    tolti = 0
+    info = os.path.join(base, "info")
+    if not os.path.isdir(info):
+        return 0
+    for nome in os.listdir(info):
+        if not nome.endswith(".trashinfo"):
+            continue
+        c = configparser.ConfigParser(interpolation=None)
+        try:
+            c.read(os.path.join(info, nome), encoding="utf-8")
+            quando = datetime.datetime.fromisoformat(c["Trash Info"]["DeletionDate"])
+        except (configparser.Error, KeyError, ValueError, UnicodeDecodeError):
+            continue                                  # data non leggibile: si tiene
+        if ora - quando <= datetime.timedelta(days=giorni):
+            continue
+        f = os.path.join(base, "files", nome[:-len(".trashinfo")])
+        if os.path.isdir(f) and not os.path.islink(f):
+            shutil.rmtree(f, ignore_errors=True)
+        elif os.path.lexists(f):
+            os.remove(f)
+        if not os.path.lexists(f):
+            os.remove(os.path.join(info, nome))
+            tolti += 1
+    return tolti
+
+if __name__ == "__main__":
+    svuota()

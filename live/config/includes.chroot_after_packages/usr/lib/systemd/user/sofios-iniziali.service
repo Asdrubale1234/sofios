@@ -1,0 +1,9 @@
+[Unit]
+Description=Iniziali al posto della foto nella schermata di accesso
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/sofios/iniziali
+
+[Install]
+WantedBy=default.target

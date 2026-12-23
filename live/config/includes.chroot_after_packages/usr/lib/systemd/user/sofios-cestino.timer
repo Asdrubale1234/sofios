@@ -1,0 +1,9 @@
+[Unit]
+Description=Cestino di 30 giorni
+
+[Timer]
+OnStartupSec=10min
+OnUnitActiveSec=1d
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,4 @@
+#!/bin/sh
+set -e
+chmod 755 /usr/local/lib/sofios/cestino-30 /usr/local/lib/sofios/iniziali
+systemctl --global enable sofios-cestino.timer sofios-iniziali.service

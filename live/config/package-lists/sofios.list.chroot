@@ -109,3 +109,4 @@ shim-signed
 efibootmgr
 grub-pc-bin
 grub-common
+accountsservice
