@@ -28,6 +28,8 @@ rinomina 'org.kde.kwrite.desktop' 'Editor di testo' sofios-editor
 rinomina 'org.kde.kcalc.desktop' 'Calcolatrice' sofios-calcolatrice
 rinomina 'org.kde.spectacle.desktop' 'Schermate' sofios-schermate
 rinomina 'org.kde.okular.desktop' 'Lettore PDF' sofios-pdf
+# le voci nascoste del lettore (una per formato): sono quelle che compaiono in «Applicazioni predefinite»
+rinomina 'okularApplication_*.desktop' 'Lettore PDF' sofios-pdf
 rinomina 'org.kde.gwenview.desktop' 'Foto' sofios-foto
 rinomina 'org.kde.ark.desktop' 'Archivi' sofios-archivi
 rinomina 'org.kde.kdeconnect*.desktop' 'Collega telefono' sofios-telefono

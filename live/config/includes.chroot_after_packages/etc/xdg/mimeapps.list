@@ -1,0 +1,4 @@
+# Programmi predefiniti di SofiOS: i file di testo si aprono con l'Editor di testo (si puo' scrivere), non col lettore PDF
+[Default Applications]
+text/plain=org.kde.kwrite.desktop
+application/pdf=okularApplication_pdf.desktop
