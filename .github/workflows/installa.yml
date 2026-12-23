@@ -13,6 +13,7 @@ on:
         default: ""
 permissions:
   contents: write
+  actions: read        # per riprendere il disco salvato da un altra esecuzione
 jobs:
   installa:
     runs-on: ubuntu-latest

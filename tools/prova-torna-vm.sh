@@ -38,6 +38,6 @@ for f in 1 2; do
     -drive file=/tmp/disco.qcow2,if=virtio,format=qcow2 -nic user,model=virtio-net-pci \
     -drive if=pflash,format=raw,readonly=on,file=$CODE -drive if=pflash,format=raw,file=/tmp/OVMF_VARS.fd \
     -serial file:"$OUT/seriale$f.txt" || echo "avvio $f: tempo scaduto o errore"
-  echo "== avvio $f"; grep -a -A8 'TORNA\|# .*Type' "$OUT/seriale$f.txt" | grep -a 'TORNA\|│\||' || tail -c 1500 "$OUT/seriale$f.txt"
+  echo "== avvio $f"; grep -a 'TORNA' "$OUT/seriale$f.txt" || tail -c 1500 "$OUT/seriale$f.txt"
 done
 grep -aq 'segno=prima aggiunto-dopo=sparito' "$OUT/seriale2.txt" && echo "ESITO: riuscito" || { echo "ESITO: NON riuscito"; exit 1; }
