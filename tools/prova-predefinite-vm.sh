@@ -17,3 +17,5 @@ prova() { kbuildsycoca6 --noincremental >/dev/null 2>&1; echo "### diag $1: $(xd
 prova adesso
 printf '[Default Applications]\ntext/plain=org.kde.kwrite.desktop;\n' | sudo tee /etc/xdg/kde-mimeapps.list >/dev/null
 prova con-kde-mimeapps
+# Quali voci delle Scorciatoie finiscono col nome «SofiOS»
+for f in /usr/share/kglobalaccel/*.desktop; do echo "### scorc $(basename "$f") | $(grep -m1 '^Name=' "$f") | $(grep -m1 '^Icon=' "$f")"; done
