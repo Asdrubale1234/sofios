@@ -1,25 +1,70 @@
-[start] 2026/12/23 11:50:49 INFO: syncthing v1.29.5 "Gold Grasshopper" (go1.25.0 linux-amd64) debian@debian 2025-11-29 20:48:58 UTC
-[Y4SOP] 2026/12/23 11:50:49 INFO: My ID: Y4SOPVV-PNGDTRA-TPQYN7F-6TTMAGU-BJ2WOCJ-EHJATWN-NS6ASUA-RA547A4
-[Y4SOP] 2026/12/23 11:50:49 INFO: Hashing performance is 224.35 MB/s
-[Y4SOP] 2026/12/23 11:50:49 INFO: Running database migration 14...
-[Y4SOP] 2026/12/23 11:50:49 INFO: Running database migration 16...
-[Y4SOP] 2026/12/23 11:50:49 INFO: Running database migration 17...
-[Y4SOP] 2026/12/23 11:50:49 INFO: Running database migration 19...
-[Y4SOP] 2026/12/23 11:50:49 INFO: Running database migration 20...
-[Y4SOP] 2026/12/23 11:50:49 INFO: Compacting database after migration...
-[Y4SOP] 2026/12/23 11:50:49 INFO: Overall send rate is unlimited, receive rate is unlimited
-[Y4SOP] 2026/12/23 11:50:49 INFO: Relay listener (dynamic+https://relays.syncthing.net/endpoint) starting
-[Y4SOP] 2026/12/23 11:50:49 INFO: Using discovery mechanism: global discovery server https://discovery-lookup.syncthing.net/v2/?noannounce
-[Y4SOP] 2026/12/23 11:50:49 INFO: Using discovery mechanism: global discovery server https://discovery-announce-v4.syncthing.net/v2/?nolookup
-[Y4SOP] 2026/12/23 11:50:49 INFO: Using discovery mechanism: global discovery server https://discovery-announce-v6.syncthing.net/v2/?nolookup
-[Y4SOP] 2026/12/23 11:50:49 INFO: Using discovery mechanism: IPv4 local broadcast discovery on port 21027
-[Y4SOP] 2026/12/23 11:50:49 INFO: Using discovery mechanism: IPv6 local multicast discovery on address [ff12::8384]:21027
-[Y4SOP] 2026/12/23 11:50:49 INFO: Loading HTTPS certificate: open /tmp/st/https-cert.pem: no such file or directory
-[Y4SOP] 2026/12/23 11:50:49 INFO: Creating new HTTPS certificate
-[Y4SOP] 2026/12/23 11:50:49 INFO: TCP listener ([::]:22000) starting
-[Y4SOP] 2026/12/23 11:50:49 INFO: QUIC listener ([::]:22000) starting
-[Y4SOP] 2026/12/23 11:50:49 INFO: GUI and API listening on 127.0.0.1:8384
-[Y4SOP] 2026/12/23 11:50:49 INFO: Access the GUI via the following URL: http://127.0.0.1:8384/
-[Y4SOP] 2026/12/23 11:50:49 INFO: My name is "ip-10-0-136-71"
-[Y4SOP] 2026/12/23 11:51:08 INFO: Joined relay relay://107.174.88.234:22067
-[Y4SOP] 2026/12/23 11:51:09 INFO: Detected 0 NAT services
+[start] 2026/12/23 12:15:22 INFO: syncthing v1.29.5 "Gold Grasshopper" (go1.25.0 linux-amd64) debian@debian 2025-11-29 20:48:58 UTC
+[WYGDW] 2026/12/23 12:15:22 INFO: My ID: WYGDWJU-5SZCEVS-ISBNGZF-FEYRR6J-DFI5Q7Y-XQFT5DP-IM5EMNG-2EUNIAQ
+[WYGDW] 2026/12/23 12:15:22 INFO: Hashing performance is 168.55 MB/s
+[WYGDW] 2026/12/23 12:15:22 INFO: Running database migration 14...
+[WYGDW] 2026/12/23 12:15:22 INFO: Running database migration 16...
+[WYGDW] 2026/12/23 12:15:22 INFO: Running database migration 17...
+[WYGDW] 2026/12/23 12:15:22 INFO: Running database migration 19...
+[WYGDW] 2026/12/23 12:15:22 INFO: Running database migration 20...
+[WYGDW] 2026/12/23 12:15:22 INFO: Compacting database after migration...
+[WYGDW] 2026/12/23 12:15:22 INFO: Overall send rate is unlimited, receive rate is unlimited
+2026/12/23 12:15:22 failed to sufficiently increase receive buffer size (was: 1024 kiB, wanted: 7168 kiB, got: 2048 kiB). See https://github.com/quic-go/quic-go/wiki/UDP-Buffer-Sizes for details.
+[WYGDW] 2026/12/23 12:15:22 INFO: Relay listener (dynamic+https://relays.syncthing.net/endpoint) starting
+[WYGDW] 2026/12/23 12:15:22 INFO: Using discovery mechanism: global discovery server https://discovery-lookup.syncthing.net/v2/?noannounce
+[WYGDW] 2026/12/23 12:15:22 INFO: Using discovery mechanism: global discovery server https://discovery-announce-v4.syncthing.net/v2/?nolookup
+[WYGDW] 2026/12/23 12:15:22 INFO: Using discovery mechanism: global discovery server https://discovery-announce-v6.syncthing.net/v2/?nolookup
+[WYGDW] 2026/12/23 12:15:22 INFO: Using discovery mechanism: IPv4 local broadcast discovery on port 21027
+[WYGDW] 2026/12/23 12:15:22 INFO: Using discovery mechanism: IPv6 local multicast discovery on address [ff12::8384]:21027
+[WYGDW] 2026/12/23 12:15:22 INFO: Loading HTTPS certificate: open /tmp/st/https-cert.pem: no such file or directory
+[WYGDW] 2026/12/23 12:15:22 INFO: Creating new HTTPS certificate
+[WYGDW] 2026/12/23 12:15:22 INFO: TCP listener ([::]:22000) starting
+[WYGDW] 2026/12/23 12:15:22 INFO: QUIC listener ([::]:22000) starting
+[WYGDW] 2026/12/23 12:15:22 INFO: GUI and API listening on 127.0.0.1:8384
+[WYGDW] 2026/12/23 12:15:22 INFO: Access the GUI via the following URL: http://127.0.0.1:8384/
+[WYGDW] 2026/12/23 12:15:22 INFO: My name is "runnervmee2he"
+[WYGDW] 2026/12/23 12:15:38 INFO: Joined relay relay://194.110.175.47:22067
+[WYGDW] 2026/12/23 12:15:42 INFO: Detected 0 NAT services
+[WYGDW] 2026/12/23 12:17:25 INFO: Relay listener (dynamic+https://relays.syncthing.net/endpoint) shutting down
+[WYGDW] 2026/12/23 12:17:25 INFO: Stopped using discovery mechanism:  global discovery server https://discovery-lookup.syncthing.net/v2/?noannounce
+[WYGDW] 2026/12/23 12:17:25 INFO: Stopped using discovery mechanism:  global discovery server https://discovery-announce-v4.syncthing.net/v2/?nolookup
+[WYGDW] 2026/12/23 12:17:25 INFO: Stopped using discovery mechanism:  global discovery server https://discovery-announce-v6.syncthing.net/v2/?nolookup
+[WYGDW] 2026/12/23 12:17:25 INFO: Adding folder "Note" (sofios-note)
+[WYGDW] 2026/12/23 12:17:25 INFO: No stored folder metadata for "sofios-note"; recalculating
+[WYGDW] 2026/12/23 12:17:25 INFO: Ready to synchronize "Note" (sofios-note) (sendreceive)
+[WYGDW] 2026/12/23 12:17:25 INFO: Completed initial scan of sendreceive folder "Note" (sofios-note)
+[WYGDW] 2026/12/23 12:17:25 INFO: Adding folder "Password" (sofios-password)
+[WYGDW] 2026/12/23 12:17:25 INFO: No stored folder metadata for "sofios-password"; recalculating
+[WYGDW] 2026/12/23 12:17:25 INFO: Ready to synchronize "Password" (sofios-password) (sendreceive)
+[WYGDW] 2026/12/23 12:17:25 INFO: Completed initial scan of sendreceive folder "Password" (sofios-password)
+[WYGDW] 2026/12/23 12:17:25 INFO: Adding folder "Foto" (sofios-foto)
+[WYGDW] 2026/12/23 12:17:25 INFO: No stored folder metadata for "sofios-foto"; recalculating
+[WYGDW] 2026/12/23 12:17:25 INFO: Ready to synchronize "Foto" (sofios-foto) (sendreceive)
+[WYGDW] 2026/12/23 12:17:25 INFO: Completed initial scan of sendreceive folder "Foto" (sofios-foto)
+[WYGDW] 2026/12/23 12:17:25 INFO: Adding folder "File" (sofios-file)
+[WYGDW] 2026/12/23 12:17:25 INFO: No stored folder metadata for "sofios-file"; recalculating
+[WYGDW] 2026/12/23 12:17:25 INFO: Ready to synchronize "File" (sofios-file) (sendreceive)
+[WYGDW] 2026/12/23 12:17:25 INFO: Completed initial scan of sendreceive folder "File" (sofios-file)
+[WYGDW] 2026/12/23 12:17:26 INFO: Ready to synchronize "Note" (sofios-note) (sendreceive)
+[WYGDW] 2026/12/23 12:17:26 INFO: Restarted folder "Note" (sofios-note) (sendreceive)
+[WYGDW] 2026/12/23 12:17:26 INFO: Completed initial scan of sendreceive folder "Note" (sofios-note)
+[WYGDW] 2026/12/23 12:17:26 INFO: Ready to synchronize "Password" (sofios-password) (sendreceive)
+[WYGDW] 2026/12/23 12:17:26 INFO: Restarted folder "Password" (sofios-password) (sendreceive)
+[WYGDW] 2026/12/23 12:17:26 INFO: Completed initial scan of sendreceive folder "Password" (sofios-password)
+[WYGDW] 2026/12/23 12:17:26 INFO: Ready to synchronize "Foto" (sofios-foto) (sendreceive)
+[WYGDW] 2026/12/23 12:17:26 INFO: Restarted folder "Foto" (sofios-foto) (sendreceive)
+[WYGDW] 2026/12/23 12:17:26 INFO: Completed initial scan of sendreceive folder "Foto" (sofios-foto)
+[WYGDW] 2026/12/23 12:17:26 INFO: Ready to synchronize "File" (sofios-file) (sendreceive)
+[WYGDW] 2026/12/23 12:17:26 INFO: Restarted folder "File" (sofios-file) (sendreceive)
+[WYGDW] 2026/12/23 12:17:26 INFO: Completed initial scan of sendreceive folder "File" (sofios-file)
+[WYGDW] 2026/12/23 12:17:26 INFO: Ready to synchronize "Note" (sofios-note) (sendreceive)
+[WYGDW] 2026/12/23 12:17:26 INFO: Restarted folder "Note" (sofios-note) (sendreceive)
+[WYGDW] 2026/12/23 12:17:26 INFO: Completed initial scan of sendreceive folder "Note" (sofios-note)
+[WYGDW] 2026/12/23 12:17:26 INFO: Ready to synchronize "Password" (sofios-password) (sendreceive)
+[WYGDW] 2026/12/23 12:17:26 INFO: Restarted folder "Password" (sofios-password) (sendreceive)
+[WYGDW] 2026/12/23 12:17:26 INFO: Completed initial scan of sendreceive folder "Password" (sofios-password)
+[WYGDW] 2026/12/23 12:17:26 INFO: Ready to synchronize "Foto" (sofios-foto) (sendreceive)
+[WYGDW] 2026/12/23 12:17:26 INFO: Restarted folder "Foto" (sofios-foto) (sendreceive)
+[WYGDW] 2026/12/23 12:17:26 INFO: Completed initial scan of sendreceive folder "Foto" (sofios-foto)
+[WYGDW] 2026/12/23 12:17:26 INFO: Ready to synchronize "File" (sofios-file) (sendreceive)
+[WYGDW] 2026/12/23 12:17:26 INFO: Restarted folder "File" (sofios-file) (sendreceive)
+[WYGDW] 2026/12/23 12:17:26 INFO: Completed initial scan of sendreceive folder "File" (sofios-file)
