@@ -91,6 +91,7 @@ qt6-translations-l10n
 gdisk
 parted
 systemd-zram-generator
+systemd-timesyncd
 # --- SoStore: catalogo programmi, installazione, Android ---
 packagekit
 packagekit-tools
