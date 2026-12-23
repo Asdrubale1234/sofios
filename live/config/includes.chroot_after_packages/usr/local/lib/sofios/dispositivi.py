@@ -12,6 +12,43 @@ CESTINO_GIORNI = "30"
 # gli identificatori delle cartelle devono essere uguali su tutti i dispositivi
 CARTELLE = (("sofios-note", "Note", "Note"), ("sofios-password", "Password", "Password"), ("sofios-foto", "Foto", "Foto"), ("sofios-file", "File", "File"))
 
+# le cartelle personali (Luca, 23/12: la sincronizzazione vale su tutto). (identificatore, nome, chiave XDG, nome se non scritto)
+PERSONALI = (("sofios-documenti", "Documenti", "DOCUMENTS", "Documenti"), ("sofios-immagini", "Immagini", "PICTURES", "Immagini"),
+             ("sofios-musica", "Musica", "MUSIC", "Musica"), ("sofios-video", "Video", "VIDEOS", "Video"),
+             ("sofios-scrivania", "Scrivania", "DESKTOP", "Scrivania"), ("sofios-scaricati", "Scaricati", "DOWNLOAD", "Scaricati"))
+IGNORA_PERSONALI = "// file lasciati a meta': non si sincronizzano\n*.tmp\n*.part\n*.crdownload\n"
+
+def cartelle_personali(casa=None):
+    """[(identificatore, nome, percorso)] delle cartelle personali. Se una coincide con la cartella personale intera,
+    la contiene, sta dentro SofiOS o dentro un'altra gia' presa, si salta: non si manda mai in giro tutta la casa."""
+    casa = os.path.realpath(casa or os.path.expanduser("~"))
+    conf = os.environ.get("XDG_CONFIG_HOME") or os.path.join(casa, ".config")
+    scritte = {}
+    try:
+        with open(os.path.join(conf, "user-dirs.dirs"), encoding="utf-8") as f:
+            for riga in f:
+                m = re.match(r'XDG_(\w+)_DIR="(.*)"', riga.strip())
+                if m: scritte[m.group(1)] = m.group(2).replace("$HOME", casa)
+    except OSError: pass
+    sofios = os.path.realpath(CS.BASE); prese = []; fuori = []
+    def dentro(a, b): return a == b or a.startswith(b.rstrip(os.sep) + os.sep)
+    for fid, nome, chiave, predefinito in PERSONALI:
+        p = os.path.realpath(scritte.get(chiave) or os.path.join(casa, predefinito))
+        if dentro(casa, p) or dentro(p, sofios) or dentro(sofios, p) or any(dentro(p, q) or dentro(q, p) for q in prese): continue
+        prese.append(p); fuori.append((fid, nome, p))
+    return fuori
+
+# per le personali il terzo campo e' il percorso intero: os.path.join(CS.BASE, percorso) lo lascia com'e'
+CARTELLE = CARTELLE + tuple(cartelle_personali())
+
+def _crea_cartella(percorso, personale):
+    try:
+        os.makedirs(percorso, exist_ok=True)
+        p = os.path.join(percorso, ".stignore")
+        if personale and not os.path.exists(p):
+            with open(p, "w", encoding="utf-8") as f: f.write(IGNORA_PERSONALI)
+    except OSError: pass
+
 def nome_dispositivo():
     try: return json.load(open(NOME_FILE, encoding="utf-8"))["nome"]
     except Exception: return "PC di " + (os.environ.get("USER") or "casa").capitalize()
@@ -41,6 +78,7 @@ def prepara():
     mio = r.find("device").get("id")
     d0 = r.find("device"); d0.set("name", nome_dispositivo())
     for fid, nome, sotto in CARTELLE:
+        _crea_cartella(os.path.join(CS.BASE, sotto), os.path.isabs(sotto))
         f = next((x for x in r.findall("folder") if x.get("id") == fid), None)
         if f is None:
             f = ET.SubElement(r, "folder", {"id": fid, "label": nome, "path": os.path.join(CS.BASE, sotto), "type": "sendreceive", "fsWatcherEnabled": "true", "fsWatcherDelayS": "5"})
@@ -85,6 +123,21 @@ def in_attesa():
     try: p = _api("cluster/pending/devices")
     except Exception: return []
     return [(k, (v or {}).get("name") or k[:7]) for k, v in p.items()]
+
+def completa():
+    """a sincronizzazione gia' accesa, aggiunge le cartelle che mancano e le da' ai dispositivi di cui ci si fida;
+    restituisce i nomi di quelle aggiunte"""
+    gia = {f["id"] for f in _api("config/folders")}
+    mio = il_mio_codice(); altri = [d["deviceID"] for d in _api("config/devices") if d["deviceID"] != mio]
+    aggiunte = []
+    for fid, nome, sotto in CARTELLE:
+        if fid in gia: continue
+        percorso = os.path.join(CS.BASE, sotto)
+        _crea_cartella(percorso, os.path.isabs(sotto))
+        _api("config/folders/" + fid, "PUT", {"id": fid, "label": nome, "path": percorso, "type": "sendreceive", "fsWatcherEnabled": True, "fsWatcherDelayS": 5,
+             "devices": [{"deviceID": c} for c in [mio] + altri], "versioning": {"type": "trashcan", "params": {"cleanoutDays": CESTINO_GIORNI}}})
+        aggiunte.append(nome)
+    return aggiunte
 
 def fidati(codice, nome):
     """approva un dispositivo e gli condivide le cartelle SofiOS"""

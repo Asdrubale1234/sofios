@@ -30,6 +30,22 @@ def api(p, metodo="GET", corpo=None):
     return stato[fid]
 D._api = api
 D.scegli_cartella("TAB", "sofios-password", False)
-ok("password solo sul computer", D.cartelle_di("TAB") == {"sofios-note": True, "sofios-password": False, "sofios-foto": True, "sofios-file": True})
+ok("password solo sul computer", D.cartelle_di("TAB") == dict({f: True for f, _, _ in D.CARTELLE}, **{"sofios-password": False}))
 ok("ultima volta", D.ultima_volta() == {"TAB": "23/12 alle 10:15"})
+casa = T + "/casa"; os.makedirs(casa + "/.config")
+os.environ["XDG_CONFIG_HOME"] = casa + "/.config"
+ok("sei cartelle personali", [n for _, n, _ in D.cartelle_personali(casa)] == ["Documenti", "Immagini", "Musica", "Video", "Scrivania", "Scaricati"])
+open(casa + "/.config/user-dirs.dirs", "w").write('XDG_DOCUMENTS_DIR="$HOME/Carte"\nXDG_DESKTOP_DIR="$HOME/"\nXDG_MUSIC_DIR="$HOME/Carte/dentro"\n')
+pp = {n: p for _, n, p in D.cartelle_personali(casa)}
+ok("nome scelto dal computer", pp["Documenti"] == os.path.realpath(casa) + "/Carte")
+ok("mai tutta la casa, mai una dentro l'altra", "Scrivania" not in pp and "Musica" not in pp)
+D.CARTELLE = (("sofios-note", "Note", "Note"), ("sofios-documenti", "Documenti", casa + "/Carte"))
+D.il_mio_codice = lambda: "IO"; messe = {}
+def api2(p, metodo="GET", corpo=None):
+    if p == "config/folders": return [{"id": "sofios-note"}]
+    if p == "config/devices": return [{"deviceID": "IO"}, {"deviceID": "TAB"}]
+    messe[p] = corpo
+D._api = api2
+ok("chi era gia' collegato riceve le cartelle nuove", D.completa() == ["Documenti"] and [d["deviceID"] for d in messe["config/folders/sofios-documenti"]["devices"]] == ["IO", "TAB"])
+ok("file a meta' esclusi", "*.part" in open(casa + "/Carte/.stignore").read())
 print("errori:", errori); sys.exit(1 if errori else 0)

@@ -68,7 +68,7 @@ class Finestra(QWidget):
         v = QVBoxLayout(self); v.setContentsMargins(26, 22, 26, 22); v.setSpacing(12)
         testa = QHBoxLayout(); t = QLabel("Dispositivi"); t.setObjectName("titolo"); testa.addWidget(t); testa.addStretch(1)
         ic = QLabel(); ic.setPixmap(QIcon.fromTheme("sofios-dispositivi").pixmap(72, 72)); testa.addWidget(ic); v.addLayout(testa)
-        s = QLabel("I tuoi dispositivi SofiOS: note, password, foto e file uguali su tutti, sincronizzati solo sulla rete di casa."); s.setObjectName("sottotitolo"); s.setWordWrap(True); v.addWidget(s)
+        s = QLabel("I tuoi dispositivi SofiOS: note, password, foto, file, documenti, immagini, musica, video, scrivania e scaricati uguali su tutti, sincronizzati solo sulla rete di casa."); s.setObjectName("sottotitolo"); s.setWordWrap(True); v.addWidget(s)
         riga = QHBoxLayout(); self.nome = QLineEdit(D.nome_dispositivo()); self.nome.setMaximumWidth(260); self.nome.editingFinished.connect(self.cambia_nome)
         riga.addWidget(QLabel("Questo dispositivo:")); riga.addWidget(self.nome); riga.addStretch(1); v.addLayout(riga)
         self.stato = QLabel(""); self.stato.setObjectName("stato"); self.stato.setWordWrap(True); v.addWidget(self.stato)
@@ -84,7 +84,7 @@ class Finestra(QWidget):
         for testo, azione in (("Cosa ci va", self.cosa), ("File che non passano", self.problemi), ("Recupera cancellati", self.recupera)):
             b = QPushButton(testo); b.setObjectName("secondario"); b.clicked.connect(lambda _=False, a=azione: a()); r2.addWidget(b)
         r2.addStretch(1); v.addLayout(r2)
-        self.pending = None
+        self.pending = None; self.completata = False
         self.t = QTimer(self); self.t.setInterval(3000); self.t.timeout.connect(self.aggiorna)
         QTimer.singleShot(100, self.parti)
 
@@ -106,6 +106,7 @@ class Finestra(QWidget):
     def aggiorna(self):
         if not D.acceso(): self.stato.setText("La sincronizzazione non è attiva."); return
         try:
+            if not self.completata: D.completa(); self.completata = True
             elenco = D.collegati(); visto = D.ultima_volta()
             scelto = self.elenco.currentItem().data(Qt.ItemDataRole.UserRole) if self.elenco.currentItem() else None
             self.elenco.clear()
