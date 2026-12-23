@@ -1,1 +1,1 @@
-esecuzione 51336790684, commit e8cc1e093577c006d3032e36ff2edbd3a9c4100f, esito job: success
+esecuzione 51342831424, commit cc6cbc90a3bbc2ab37f16942a72e3b4683798761, esito job: cancelled
