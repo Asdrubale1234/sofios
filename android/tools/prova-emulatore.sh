@@ -239,6 +239,8 @@ scrivi "file sul tablet dopo l'eliminazione:"; contenuto_note
 adb shell input keyevent KEYCODE_HOME; sleep 3
 aspetta_primo_piano "$PKG/.MainActivity" || scrivi "ATTENZIONE: dalle Note il tasto Home non torna a SofiOS"
 
+if [ "${SOLO:-}" = note ]; then scrivi "== prova breve: mi fermo dopo le Note"; exit 0; fi
+
 scrivi "== N2. Due versioni di una nota (la sincronizzazione lascia una copia «sync-conflict»)"
 NOTA=$(adb shell ls /sdcard/SofiOS/Note | tr -d '\r' | grep -E '^nota-[0-9-]+\.txt$' | head -1)
 adb shell "echo 'Versione arrivata da un altro dispositivo' > /sdcard/SofiOS/Note/${NOTA%.txt}.sync-conflict-20261124-101500-ABCDEFG.txt"

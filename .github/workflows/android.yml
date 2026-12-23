@@ -1,6 +1,11 @@
 name: Android (compila e prova sul tablet simulato)
 on:
   workflow_dispatch:
+    inputs:
+      solo:
+        description: "Vuoto = prova intera. note = si ferma dopo le Note (molto più breve)"
+        required: false
+        default: ""
   push:
     branches: ['android/**']
     paths: ['android/**', '.github/workflows/android.yml', '!android/prove/**']
@@ -21,6 +26,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - name: Collaudi della Cassaforte contro la libreria del computer
+        if: ${{ !inputs.solo }}
         continue-on-error: true
         run: |
           mkdir -p /tmp/prove
@@ -52,6 +58,8 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Tablet simulato (Pixel Tablet, Android 14) e schermate vere
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SOLO: ${{ inputs.solo }}
         with:
           api-level: 34
           target: google_apis
@@ -62,7 +70,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash android/tools/prova-emulatore.sh android/app/build/outputs/apk/debug/app-debug.apk android/finto-fully/build/outputs/apk/debug/finto-fully-debug.apk /tmp/prove android/app/build/fixture/pc-predefinita.kdbx
       - name: Il programma del computer legge la cassaforte fatta da Android
-        if: always()
+        if: ${{ always() && !inputs.solo }}
         continue-on-error: true
         run: |
           pip install pykeepass 2>&1 | tail -1
@@ -73,6 +81,7 @@ jobs:
         if: always()
         env:
           BR: ${{ github.ref_name }}
+          SOLO: ${{ inputs.solo }}
         run: |
           mkdir -p /tmp/prove && cp /tmp/compila.txt /tmp/prove/ 2>/dev/null || true
           rm -f /tmp/prove/cassaforte-da-android.kdbx
@@ -83,7 +92,9 @@ jobs:
           git config user.name "sofios-build" && git config user.email "build@sofios.local"
           for i in 1 2 3 4; do
             git fetch -q origin "$BR" && git reset -q --hard "origin/$BR"
-            rm -rf android/prove && mkdir -p android/prove && cp -r /tmp/prove-finale/. android/prove/
+            # la prova breve non cancella le schermate di quella intera
+            DEST=android/prove; [ -n "$SOLO" ] && DEST=android/prove/breve
+            rm -rf "$DEST" && mkdir -p "$DEST" && cp -r /tmp/prove-finale/. "$DEST"/
             if [ -f /tmp/SofiOS-prova.apk ]; then
               mkdir -p android/apk && cp /tmp/SofiOS-prova.apk android/apk/SofiOS-prova.apk
               (cd android/apk && sha256sum SofiOS-prova.apk > SofiOS-prova.sha256)
