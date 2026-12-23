@@ -4,6 +4,7 @@
 import os, sys, io
 sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios"))
 import dispositivi as D
+import appunti_condivisi as A
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QIcon, QPixmap, QImage
 from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QLineEdit, QListWidget, QListWidgetItem, QDialog, QMessageBox, QStackedWidget, QCheckBox)
@@ -84,6 +85,10 @@ class Finestra(QWidget):
         for testo, azione in (("Cosa ci va", self.cosa), ("File che non passano", self.problemi), ("Recupera cancellati", self.recupera)):
             b = QPushButton(testo); b.setObjectName("secondario"); b.clicked.connect(lambda _=False, a=azione: a()); r2.addWidget(b)
         r2.addStretch(1); v.addLayout(r2)
+        r3 = QHBoxLayout(); r3.addWidget(QLabel("Appunti:"))
+        for testo, azione in (("Manda", self.manda_appunti), ("Prendi quelli arrivati", self.prendi_appunti)):
+            b = QPushButton(testo); b.setObjectName("secondario"); b.clicked.connect(lambda _=False, a=azione: a()); r3.addWidget(b)
+        r3.addStretch(1); v.addLayout(r3)
         self.pending = None; self.completata = False
         self.t = QTimer(self); self.t.setInterval(3000); self.t.timeout.connect(self.aggiorna)
         QTimer.singleShot(100, self.parti)
@@ -163,6 +168,17 @@ class Finestra(QWidget):
             _, cartella, percorso, f = voci[l.currentItem().data(Qt.ItemDataRole.UserRole)]
             try: QMessageBox.information(self, "Recupera", "Rimesso qui:\n" + D.recupera(cartella, percorso, f))
             except OSError: QMessageBox.warning(self, "Recupera", "Non riesco a rimetterlo al suo posto.")
+
+    def manda_appunti(self):
+        ok = A.manda(QApplication.clipboard().text(), D.nome_dispositivo())
+        QMessageBox.information(self, "Appunti", "Mandati. Sull'altro dispositivo premi «Prendi quelli arrivati»." if ok
+                                else "Non c'è un testo da mandare (copialo prima) oppure è troppo lungo.")
+
+    def prendi_appunti(self):
+        x = A.prendi()
+        if not x: QMessageBox.information(self, "Appunti", "Non è ancora arrivato niente."); return
+        QApplication.clipboard().setText(x[0])
+        QMessageBox.information(self, "Appunti", "Copiati (da %s): ora puoi incollarli." % (x[1] or "un altro dispositivo"))
 
     def approva(self):
         if self.pending:
