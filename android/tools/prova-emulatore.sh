@@ -89,6 +89,8 @@ attendi() {
   for _ in $(seq 1 $(( $2 / 3 + 1 ))); do [ -n "$(limiti_di "$1")" ] && return 0; sleep 3; done
   return 1
 }
+# Una voce della Cassaforte, anche col segno «⚠ » davanti (password debole)
+c_e_voce() { [ -n "$(limiti_di "$1")" ] || [ -n "$(limiti_di "⚠ $1")" ]; }
 # Tocca l'elemento che mostra il testo dato (legge la schermata vera, niente coordinate a caso)
 tocca_testo() { tocca_con_durata "$1" 0; }
 tocca_a_lungo() { tocca_con_durata "$1" 1200; }
@@ -197,6 +199,10 @@ foto C-tasto-home
 
 scrivi "== M. Migrazione: una nota della versione 0.1 deve finire nella Cartella SofiOS comune"
 adb shell "run-as $PKG sh -c 'mkdir -p files/Note; echo Nota-della-versione-0-1 > files/Note/nota-vecchia.txt'"
+# la copia si fa una volta sola: chiudo l'app e tolgo il segno «già fatta», come in un vero aggiornamento
+adb shell am force-stop $PKG; sleep 1
+adb shell "run-as $PKG sed -i '/migrato:/d' shared_prefs/sofios.xml"
+adb shell input keyevent KEYCODE_HOME; sleep 4
 tocca_testo "Note"; sleep 3
 adb shell ls /sdcard/SofiOS/Note | grep -q nota-vecchia.txt && scrivi "migrazione: la nota vecchia è nella Cartella SofiOS (e l'originale è rimasto)" || scrivi "ATTENZIONE: la nota della versione 0.1 non è stata copiata"
 adb shell "run-as $PKG ls files/Note" | grep -q nota-vecchia.txt || scrivi "ATTENZIONE: la nota originale è sparita"
@@ -209,6 +215,10 @@ contenuto_note() { adb shell 'for f in /sdcard/SofiOS/Note/*.txt; do echo "$f: $
 tocca_testo "Note"; sleep 3
 foto N1-note-vuota
 adb shell input text "Spesa%sdel%ssabato"; sleep 2
+if ! adb shell 'cat /sdcard/SofiOS/Note/*.txt' 2>/dev/null | grep -q Spesa; then
+  scrivi "il testo non è arrivato al primo tentativo (tastiera ancora in apertura): riprovo"
+  sleep 5; adb shell input text "Spesa%sdel%ssabato"; sleep 2
+fi
 foto_subito N2-prima-nota
 scrivi "file sul tablet dopo la prima nota:"; contenuto_note
 tocca_testo "Nuova nota"; sleep 2
@@ -524,10 +534,10 @@ if [ -f "$FX/unione-A.kdbx" ] && [ -f "$FX/unione-B.kdbx" ]; then
   adb shell input keyevent KEYCODE_HOME; sleep 4
   tocca_testo "Cassaforte"; sleep 3
   tocca_testo "Password principale"; adb shell input text "provaprova"; adb shell input keyevent KEYCODE_ENTER
-  attendi "SoloB" 150 || scrivi "ATTENZIONE: l'unione non ha portato la voce dell'altro dispositivo (SoloB)"
+  attendi "⚠ SoloB" 150 || c_e_voce SoloB || scrivi "ATTENZIONE: l'unione non ha portato la voce dell'altro dispositivo (SoloB)"
   foto C11-unione-dei-due-dispositivi
-  for v in SoloA SoloB ContoNuovo Posta; do [ -n "$(limiti_di "$v")" ] || scrivi "ATTENZIONE: nella cassaforte unita manca «$v»"; done
-  [ -z "$(limiti_di "DaCancellare")" ] || scrivi "ATTENZIONE: «DaCancellare» è tornata, ma era stata eliminata"
+  for v in SoloA SoloB ContoNuovo Posta; do c_e_voce "$v" || scrivi "ATTENZIONE: nella cassaforte unita manca «$v»"; done
+  ! c_e_voce "DaCancellare" || scrivi "ATTENZIONE: «DaCancellare» è tornata, ma era stata eliminata"
   scrivi "cartella Password dopo l'unione: $(adb shell ls -a /sdcard/SofiOS/Password | tr '\r\n' '  ')"
   adb shell ls /sdcard/SofiOS/Password | grep -q "sync-conflict" && scrivi "ATTENZIONE: la copia in conflitto è ancora lì"
   adb shell input keyevent KEYCODE_HOME; sleep 3
