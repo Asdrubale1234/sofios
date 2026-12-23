@@ -629,12 +629,33 @@ class CassaforteActivity : SchermataSofiOS() {
         scelte.add("Importa password…" to { scegliCsv() })
         scelte.add("Cambia password principale…" to { cambiaPassword() })
         scelte.add("Foglio di recupero…" to { foglioDiRecupero() })
+        if (android.os.Build.VERSION.SDK_INT >= 30) scelte.add("Aggiungi le reti Wi-Fi salvate" to { aggiungiReti() })
         if (Impronta.disponibile(this)) {
             if (Impronta.attiva(this)) scelte.add("Spegni lo sblocco con l'impronta" to { Impronta.spegni(this) })
             else scelte.add("Sblocca con l'impronta" to { attivaImpronta() })
         }
         scelte.add("Compila nelle altre app…" to { attivaCompilazione() })
         mostraDialogo(dialogo().setTitle("Altro").setItems(scelte.map { it.first }.toTypedArray()) { _, i -> scelte[i].second() }.create())
+    }
+
+    /** Android chiede conferma: al massimo cinque reti per volta. */
+    @android.annotation.TargetApi(30)
+    private fun aggiungiReti() {
+        val reti = kdbx?.retiWifi().orEmpty().filter { it.first.isNotEmpty() && (it.second.isEmpty() || it.second.length in 8..63) }
+        if (reti.isEmpty()) { mostraDialogo(dialogo().setTitle("Reti Wi-Fi").setMessage("Non ci sono reti salvate. Sul computer apri la Cassaforte, «Altro», «Salva qui le reti Wi-Fi».").setPositiveButton("Chiudi", null).create()); return }
+        fun manda(gruppo: List<Pair<String, String>>) {
+            val elenco = ArrayList(gruppo.map { (nome, password) ->
+                val b = android.net.wifi.WifiNetworkSuggestion.Builder().setSsid(nome)
+                if (password.isNotEmpty()) b.setWpa2Passphrase(password)
+                b.build()
+            })
+            val i = Intent(android.provider.Settings.ACTION_WIFI_ADD_NETWORKS)
+                .putParcelableArrayListExtra(android.provider.Settings.EXTRA_WIFI_NETWORK_LIST, elenco)
+            try { startActivity(i) } catch (e: android.content.ActivityNotFoundException) { }
+        }
+        val gruppi = reti.chunked(5)
+        if (gruppi.size == 1) manda(gruppi[0])
+        else mostraDialogo(dialogo().setTitle("Reti Wi-Fi").setItems(gruppi.map { g -> g.joinToString(", ") { it.first } }.toTypedArray()) { _, i -> manda(gruppi[i]) }.create())
     }
 
     private fun attivaImpronta() {

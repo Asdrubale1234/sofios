@@ -231,7 +231,8 @@ class ImpostazioniActivity : SchermataSofiOS() {
             personale("sofios-musica", "Musica", Environment.DIRECTORY_MUSIC),
             personale("sofios-video", "Video", Environment.DIRECTORY_MOVIES),
             CartellaSync("sofios-scrivania", "Scrivania", preparaPersonale(java.io.File(Cartella.radice(this), "Scrivania"))),
-            personale("sofios-scaricati", "Scaricati", Environment.DIRECTORY_DOWNLOADS)
+            personale("sofios-scaricati", "Scaricati", Environment.DIRECTORY_DOWNLOADS),
+            CartellaSync("sofios-impostazioni", "Impostazioni", java.io.File(Cartella.radice(this), "Impostazioni").apply { mkdirs() }.path)
         )
         return listOf(
             CartellaSync("sofios-note", "Note", Cartella.note(this).path),

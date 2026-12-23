@@ -106,6 +106,11 @@ class Kdbx private constructor(
         if (protetto) v.setAttribute("Protected", "True")
     }
 
+    /** Le reti Wi-Fi salvate dal computer: (nome, password). */
+    fun retiWifi(): List<Pair<String, String>> = vociConPercorso().values
+        .filter { it.second.lastOrNull() == "Reti Wi-Fi" }
+        .map { campo(it.first, "Title") to campo(it.first, "Password") }
+
     fun voci(): List<Voce> = tutteLeEntry().map { e ->
         Voce(testoFiglio(e, "UUID"), campo(e, "Title"), campo(e, "UserName"), campo(e, "Password"),
             campo(e, "URL"), campo(e, "Notes"), campo(e, "otp"))

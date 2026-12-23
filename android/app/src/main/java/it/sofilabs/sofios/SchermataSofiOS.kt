@@ -47,7 +47,7 @@ open class SchermataSofiOS : Activity() {
     private var temaMostrato = false
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
-        Stile.carica(this); temaMostrato = Stile.chiaro
+        Stile.carica(this); Impostazioni.allinea(this); temaMostrato = Stile.chiaro
         super.onCreate(savedInstanceState)
     }
 
@@ -160,6 +160,7 @@ open class SchermataSofiOS : Activity() {
     override fun onResume() {
         super.onResume()
         Stile.carica(this)
+        Impostazioni.allinea(this)
         if (Stile.chiaro != temaMostrato) { recreate(); return }
         registerReceiver(ricevitore, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { leggiBatteria(it) }
         aggiornaBarra()
