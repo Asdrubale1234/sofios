@@ -5,7 +5,8 @@ sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios"))
 import disturbare as D
 
 SEGNO = "x-sofios-passato"
-MONITOR = ["busctl", "--user", "--json=short",
+# stdbuf: senza, il monitor può trattenere le righe invece di passarle subito
+MONITOR = ["stdbuf", "-oL", "busctl", "--user", "--json=short",
            "--match=type='method_call',interface='org.freedesktop.Notifications',member='Notify'", "monitor"]
 
 def da_far_passare(riga, c, quando):
