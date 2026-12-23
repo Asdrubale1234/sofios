@@ -1,0 +1,56 @@
+#!/usr/bin/python3
+# Parte prima dell'installatore (avviso, cosa c'e' sui dischi) e, se l'installazione fallisce, spiega e salva il rapporto.
+# Uso: sofios-installa COMANDO-DELL-INSTALLATORE...
+import glob, os, subprocess, sys
+sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios"))
+from PyQt6.QtWidgets import QApplication, QDialog, QVBoxLayout, QCheckBox, QMessageBox
+import tema_app
+import installa_controlli as C
+from backup_ui import STILE, testo, bottone, scheda
+
+def prima():
+    windows, bitlocker, frasi = C.analizza(C.dischi_json())
+    d = QDialog(); d.setObjectName("finestra"); d.setWindowTitle("Prima di installare SofiOS"); d.setStyleSheet(tema_app.adatta(STILE)); d.setMinimumWidth(520)
+    v = QVBoxLayout(d); v.setContentsMargins(22, 20, 22, 20); v.setSpacing(12)
+    v.addWidget(testo("Prima di installare", "titolo"))
+    scheda(v, testo("Sui dischi di questo computer", "grande"), testo("\n".join(frasi) or "Non riesco a leggere i dischi.", "piccolo"))
+    scheda(v, testo("Cosa si cancella", "grande"), testo("«Cancella disco»: si cancella TUTTO il disco scelto, programmi e file.\n"
+                                                    "«Installa accanto»: resta quello che c'è, ma salva lo stesso i file importanti.\n"
+                                                    "La chiavetta e gli altri dischi non vengono toccati.\n"
+                                                    "Prima di scrivere sul disco vedrai il riepilogo.", "piccolo"))
+    spunta = None
+    if windows:
+        scheda(v, testo("Su questo computer c'è Windows", "grande"),
+               testo("Salva i tuoi file su una chiavetta o un disco." +
+                     ("\nIl disco è protetto con BitLocker: segnati la chiave di ripristino (account.microsoft.com/devices/recoverykey)." if bitlocker else
+                      "\nSe Windows usa BitLocker, segnati la chiave di ripristino."), "piccolo"))
+        spunta = QCheckBox("Ho salvato i miei file"); v.addWidget(spunta)
+    v.addWidget(bottone("Funziona tutto? Prova prima", lambda: subprocess.Popen(["sofios-funziona"]), True))
+    avanti = bottone("Continua", d.accept); v.addWidget(avanti); v.addWidget(bottone("Non adesso", d.reject, True))
+    if spunta: avanti.setEnabled(False); spunta.toggled.connect(avanti.setEnabled)
+    return d.exec()
+
+def registro():
+    for comando in (["sudo", "-n", "cat", "/root/.cache/calamares/session.log"], ["cat", os.path.expanduser("~/.cache/calamares/session.log")]):
+        r = subprocess.run(comando, capture_output=True, text=True, errors="replace")
+        if r.returncode == 0 and r.stdout: return r.stdout
+    return ""
+
+def supporti():
+    return [p for p in glob.glob("/media/*/*") + glob.glob("/run/media/*/*") if os.path.isdir(p) and os.access(p, os.W_OK)]
+
+def main():
+    app = QApplication(sys.argv[:1])
+    if len(sys.argv) < 2 or not prima(): return 0
+    app.setQuitOnLastWindowClosed(False)
+    esito = subprocess.run(sys.argv[1:]).returncode
+    log = registro()
+    if C.fallita(log):
+        f, chiavetta = C.salva_rapporto(log, supporti(), os.path.expanduser("~"))
+        dove = ("Il rapporto è sulla chiavetta:\n%s" % f if chiavetta else
+                "Il rapporto è qui:\n%s\nCopialo su una chiavetta o mandalo da «Assistenza» prima di spegnere." % f if f else "Non riesco a salvare il rapporto.")
+        QMessageBox.warning(None, "Installazione non riuscita", C.motivo(log) + "\n\n" + dove)
+    return esito
+
+if __name__ == "__main__":
+    sys.exit(main())

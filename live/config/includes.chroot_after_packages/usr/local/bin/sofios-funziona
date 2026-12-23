@@ -1,0 +1,61 @@
+#!/usr/bin/python3
+# «Funziona tutto?»: prova di Wi-Fi, audio, schermo e tastiera, prima di installare SofiOS.
+import os, subprocess, sys
+sys.path.insert(0, os.environ.get("SOFIOS_LIB", "/usr/local/lib/sofios"))
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit
+import tema_app
+from backup_ui import STILE, testo, bottone, scheda
+
+def wifi():
+    try:
+        r = subprocess.run(["nmcli", "-t", "-f", "SSID", "device", "wifi", "list"], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return "Non riesco a controllare il Wi-Fi."
+    reti = {x for x in r.stdout.splitlines() if x}
+    return "Il Wi-Fi funziona: vedo %d reti." % len(reti) if reti else "Non vedo reti Wi-Fi: controlla che il modem sia acceso, o usa il cavo."
+
+def suono():
+    for comando in (["pw-play", "/usr/share/sounds/alsa/Front_Center.wav"], ["paplay", "/usr/share/sounds/alsa/Front_Center.wav"],
+                    ["speaker-test", "-t", "wav", "-c", "2", "-l", "1"]):
+        try:
+            subprocess.Popen(comando, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); return "Hai sentito una voce? Se no, alza il volume in alto a destra."
+        except OSError:
+            continue
+    return "Non riesco a riprodurre il suono."
+
+class Colori(QLabel):
+    """schermo intero: un clic cambia colore, alla fine si chiude"""
+    COLORI = ("#ff0000", "#00ff00", "#0000ff", "#ffffff", "#000000")
+    def __init__(self):
+        super().__init__("Clic per cambiare colore. Esc per uscire."); self.n = 0; self.setAlignment(Qt.AlignmentFlag.AlignBottom | Qt.AlignmentFlag.AlignHCenter); self.colora()
+    def colora(self):
+        self.setStyleSheet("background:%s; color:#808080; font-size:14px;" % self.COLORI[self.n])
+    def mousePressEvent(self, e):
+        self.n += 1
+        if self.n >= len(self.COLORI): self.close()
+        else: self.colora()
+    def keyPressEvent(self, e):
+        if e.key() == Qt.Key.Key_Escape: self.close()
+
+class Finestra(QWidget):
+    def __init__(self):
+        super().__init__(); self.setObjectName("finestra"); self.setWindowTitle("Funziona tutto?"); self.setStyleSheet(tema_app.adatta(STILE))
+        v = QVBoxLayout(self); v.setContentsMargins(22, 20, 22, 20); v.setSpacing(12)
+        v.addWidget(testo("Funziona tutto?", "titolo"))
+        v.addWidget(testo("Provalo prima di installare.", "piccolo"))
+        r1 = testo("", "piccolo"); scheda(v, testo("Wi-Fi", "grande"), r1, bottone("Controlla", lambda: r1.setText(wifi()), True))
+        r2 = testo("", "piccolo"); scheda(v, testo("Audio", "grande"), r2, bottone("Fai sentire un suono", lambda: r2.setText(suono()), True))
+        scheda(v, testo("Schermo", "grande"), testo("Cerca punti o righe che non cambiano colore.", "piccolo"), bottone("Mostra i colori", self.colori, True))
+        campo = QLineEdit(); campo.setPlaceholderText("Scrivi qui: èéàòù @ # € ? !")
+        scheda(v, testo("Tastiera", "grande"), campo)
+        v.addWidget(bottone("Chiudi", self.close))
+
+    def colori(self):
+        self.c = Colori(); self.c.showFullScreen()
+
+def main():
+    app = QApplication(sys.argv); w = Finestra(); w.resize(460, 640); w.show(); return app.exec()
+
+if __name__ == "__main__":
+    sys.exit(main())

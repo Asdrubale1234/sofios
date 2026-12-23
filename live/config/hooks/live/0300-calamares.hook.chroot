@@ -37,6 +37,11 @@ for f in $(grep -ril calamares /usr/share/applications 2>/dev/null); do
   sed -i '/^GenericName\(\[[^]]*\]\)\?=/d;/^Comment\(\[[^]]*\]\)\?=/d' "$f"
   sed -i '0,/^Name=/s//Comment=Installa SofiOS sul computer\nName=/' "$f"
 done
+# Prima dell'installatore: avviso per Windows, cosa si cancella, «Funziona tutto?»; dopo: motivo e rapporto se fallisce
+for f in $(grep -ril calamares /usr/share/applications 2>/dev/null); do
+  grep -q '^Exec=sofios-installa ' "$f" || sed -i 's/^Exec=\(.*\)$/Exec=sofios-installa \1/' "$f"
+  echo "SOFIOS: $f: $(grep '^Exec=' "$f")"
+done
 # Partizioni: scritto da noi per intero (il pacchetto non lo mette in /etc). Niente cifratura del disco (scelta di Luca),
 # btrfs predefinito (istantanee), niente swap su partizione/ibernazione (verra usata la memoria compressa zram).
 mkdir -p /etc/calamares/modules
