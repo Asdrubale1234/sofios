@@ -221,12 +221,34 @@ class ImpostazioniActivity : SchermataSofiOS() {
     private fun cartelleSync(): List<CartellaSync> {
         @Suppress("DEPRECATION")
         val foto = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM)
+        // cartelle personali: stessi identificatori del computer
+        @Suppress("DEPRECATION")
+        fun personale(id: String, nome: String, tipo: String) =
+            CartellaSync(id, nome, preparaPersonale(Environment.getExternalStoragePublicDirectory(tipo)))
+        val personali = listOf(
+            personale("sofios-documenti", "Documenti", Environment.DIRECTORY_DOCUMENTS),
+            personale("sofios-immagini", "Immagini", Environment.DIRECTORY_PICTURES),
+            personale("sofios-musica", "Musica", Environment.DIRECTORY_MUSIC),
+            personale("sofios-video", "Video", Environment.DIRECTORY_MOVIES),
+            CartellaSync("sofios-scrivania", "Scrivania", preparaPersonale(java.io.File(Cartella.radice(this), "Scrivania"))),
+            personale("sofios-scaricati", "Scaricati", Environment.DIRECTORY_DOWNLOADS)
+        )
         return listOf(
             CartellaSync("sofios-note", "Note", Cartella.note(this).path),
             CartellaSync("sofios-password", "Password", Cartella.password(this).path),
             CartellaSync("sofios-foto", "Foto", foto.path),
             CartellaSync("sofios-file", "File", java.io.File(Cartella.radice(this), "File").path)
-        )
+        ) + personali
+    }
+
+    /** Crea la cartella se manca ed esclude i file lasciati a metà. */
+    private fun preparaPersonale(d: java.io.File): String {
+        try {
+            d.mkdirs()
+            val ignora = java.io.File(d, ".stignore")
+            if (!ignora.exists()) ignora.writeText("*.tmp\n*.part\n*.crdownload\n")
+        } catch (e: java.io.IOException) { }
+        return d.path
     }
 
     private fun appSyncInstallata() = try { packageManager.getPackageInfo(APP_SYNC, 0); true } catch (e: PackageManager.NameNotFoundException) { false }
@@ -258,7 +280,7 @@ class ImpostazioniActivity : SchermataSofiOS() {
 
     private fun riempiDispositivi(c: LinearLayout) {
         c.removeAllViews()
-        aggiungi(c, testoSync("Per avere le stesse note, password, foto e file sul computer e sugli altri tablet, SofiOS usa un'app a parte che sincronizza soltanto dentro casa. Non passa da nessun server."))
+        aggiungi(c, testoSync("Per avere le stesse note, password, foto, file, documenti, immagini, musica, video, scrivania e scaricati sul computer e sugli altri tablet, SofiOS usa un'app a parte che sincronizza soltanto dentro casa. Non passa da nessun server."))
         if (!appSyncInstallata()) {
             lumaDi(c, "senza_internet")   // sincronizzazione spenta
             aggiungi(c, riga("Stato", "L'app di sincronizzazione non è installata"))
